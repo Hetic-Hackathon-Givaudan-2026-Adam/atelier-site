@@ -346,7 +346,7 @@
         fieldRow("Produit", f.product), fieldRow("Cible", f.target), fieldRow("Ambiance", f.ambiance), fieldRow("Notes", f.notes),
         fieldRow("Exigences", f.constraints), fieldRow("Intensité", f.intensity), fieldRow("Marché", f.market),
         fieldRow("Volume annuel", f.volume), fieldRow("Lancement", f.launch)),
-      h("p", { class: "ld-sub" }, l.source.type === "import" ? `Brief importé : ${l.source.fileName}` : "Conversation avec l'Atelier")));
+      h("p", { class: "ld-sub" }, l.source.type === "import" ? `Brief importé : ${l.source.fileName}` : "Conversation avec l'assistant")));
 
     // blends
     const chosenId = l.project.blend && (l.project.blend.id || l.project.blend);

@@ -373,6 +373,18 @@
 
 /* ---------------- resume ---------------- */
 .msg-text em { color: var(--accent); font-style: italic; font-weight: 400; }
+/* AI disclosure under the first assistant message */
+.msg-ai-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 10px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.msg-ai-icon { flex: none; display: inline-flex; margin-top: 0.18em; }
+.msg-ai-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .recap {
   display: flex;
   align-items: flex-end;

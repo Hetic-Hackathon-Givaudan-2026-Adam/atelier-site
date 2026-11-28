@@ -77,7 +77,7 @@ window.AtelierSales = (() => {
     // history (client side), newest first later
     const events = [];
     const created = isoDay(p.created || p.date);
-    events.push({ date: created, label: p.source && p.source.type === "import" ? `Brief importé : ${p.source.fileName}` : `Projet créé avec l'Atelier : ${p.name}` });
+    events.push({ date: created, label: p.source && p.source.type === "import" ? `Brief importé : ${p.source.fileName}` : `Projet créé avec l'assistant : ${p.name}` });
     if (p.status === "expert") events.push({ date: isoDay(p.date), label: "Brief transmis à un expert" });
     orders.forEach((o) => {
       events.push({ date: o.orderedAt, label: `${o.type === "reassort" ? "Réassort" : "Échantillon"} commandé : ${o.reference} · ${o.quantity} (N° ${o.number})` });
