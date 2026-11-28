@@ -1120,6 +1120,9 @@
       openImport("Je n'ai pas pu lire ce document. Pouvez-vous réessayer avec un autre fichier ?");
       return;
     }
+    // API unavailable: simplified local reading, and the rest of this
+    // conversation goes on in simulation (as when a chat turn falls back)
+    if (result.simulated) simulation = true;
     renderReview(result);
   }
 
@@ -1168,6 +1171,9 @@
       list,
       h("div", { class: "review-actions" }, cta, another),
       hint);
+    if (result.simulated) {
+      body.append(h("p", { class: "import-simplified" }, "Lecture simplifiée : l'IA n'est pas disponible. Vérifiez et complétez les champs."));
+    }
     body.append(card);
 
     // the original summary stays until a field it mentions is edited
@@ -1176,7 +1182,7 @@
     updateCta();
 
     const missing = REQUIRED.filter((k) => !hasValue(k)).map(labelOf);
-    announce(`${message} ${(result.found || []).length} informations extraites de votre document.${missing.length ? ` À compléter : ${missing.join(", ")}.` : ""}`);
+    announce(`${message} ${result.simulated ? "Lecture simplifiée : l'IA n'est pas disponible. " : ""}${(result.found || []).length} informations extraites de votre document.${missing.length ? ` À compléter : ${missing.join(", ")}.` : ""}`);
     scrollToEl(el);
     nameInput.addEventListener("change", () => { state.projectName = nameInput.value.trim() || result.projectName; });
     cta.addEventListener("click", validateImport);
