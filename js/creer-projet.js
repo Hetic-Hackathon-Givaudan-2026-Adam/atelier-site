@@ -265,7 +265,7 @@
   // never under an error or a confirmation
   function atelierMsg(text, { withAiNotice = false } = {}) {
     const body = h("div", { class: "msg-body" },
-      h("p", { class: "msg-text" }, h("span", { class: "sr-only" }, "L'assistant : "), rich(text)));
+      h("p", { class: "msg-text" }, h("span", { class: "sr-only" }, "L'assistant\u00a0: "), rich(text)));
     if (withAiNotice && !aiNoticeShown) {
       aiNoticeShown = true;
       body.append(aiNotice());
@@ -888,7 +888,7 @@
     const history = (turn.entryOptions || []).includes("project");
     const wrap = h("div", { class: history ? "entry entry--3" : "entry", role: "group", "aria-label": "Comment souhaitez-vous commencer ?" },
       history ? card("project", "Partir d'un projet existant", "Nous reprenons ses informations, vous changez ce que vous voulez.") : null,
-      card("chat", "Parlez-nous de votre projet", "Quelques questions suffisent : notre assistant vous propose des assemblages en quelques minutes."),
+      card("chat", "Parlez-nous de votre projet", "Quelques questions suffisent\u00a0: notre assistant vous propose des assemblages en quelques minutes."),
       card("import", "Importer mon brief", "Vous avez déjà un brief ? Déposez-le, nous le lisons pour vous."));
     body.append(wrap);
     entry = { wrap, turn, body };
