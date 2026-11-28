@@ -3,24 +3,74 @@
 > Projet réalisé pour le **Hackathon HETIC × Givaudan 2026**.
 > API associée : [atelier-rag-api](https://github.com/Hetic-Hackathon-Givaudan-2026-Adam/atelier-rag-api)
 
-**Givaudan Atelier** est un prototype de plateforme de commande intelligente de fragrances :
+## Installation et démarrage rapide
 
-- **Espace client** : le client décrit son projet en conversation (ou importe son brief), reçoit 3 assemblages
-  tirés de la banque de créations invendues de Givaudan, demande un échantillon ou un échange avec un expert,
-  puis suit ses projets, ses commandes et ses messages avec sa commerciale.
-- **Espace commercial** : la commerciale voit ses clients et leurs projets, les prochaines actions à mener
-  (relance, devis, commande en volume) et répond aux messages.
+**Prérequis** — Git, Python 3.10 ou supérieur avec `venv`, et un projet Supabase accessible.
+Les scripts utilisent Linux ou WSL avec Bash, `curl`, `flock` et `nohup`. Ollama et le catalogue
+Givaudan sont facultatifs pour démarrer les serveurs.
 
-## Démo en ligne
+Depuis un dossier de travail commun, cloner les deux dépôts côte à côte :
 
-👉 **https://claude.ai/artifact/VpLQhAtaY8RcQhq6XHQYSR**
+```bash
+git clone --branch adam/final-fixes https://github.com/Hetic-Hackathon-Givaudan-2026-Adam/atelier-site.git
+git clone --branch adam/final-fixes https://github.com/Hetic-Hackathon-Givaudan-2026-Adam/atelier-rag-api.git
+```
 
-La démo en ligne tourne en **mode simulation** : les réponses de l'assistant sont scriptées, aucune IA n'est appelée.
-Les données sont gardées dans le navigateur (`localStorage`). Le bouton « Réinitialiser la démo » remet tout à zéro.
+### Configurer Supabase et installer les dépendances
 
-## Lancer en local
+```bash
+cd atelier-rag-api
+cp -n .env.example .env
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
 
-Depuis le dossier `atelier-site`, renseigner la configuration publique et démarrer le serveur Python :
+Dans `atelier-rag-api/.env`, renseigner `SUPABASE_URL` et `SUPABASE_ANON_KEY` avec l’URL et la
+clé publique du même projet Supabase. Les origines par défaut sont `http://localhost:5500`
+et `http://127.0.0.1:5500`. La clé privée `SUPABASE_SERVICE_ROLE_KEY` est facultative pour la
+démo et sert uniquement à la suppression de compte côté FastAPI. Le fichier `.env` reste local.
+
+Sur un projet Supabase neuf, appliquer `supabase/schema.sql`, puis `supabase/policies.sql`,
+puis les fichiers numérotés de `02_domain_tables.sql` à `08_profile_integration.sql`
+dans l’ordre. Sur un projet déjà configuré, appliquer les migrations manquantes.
+Si la confirmation par e-mail est activée, définir l’URL du site dans Supabase Auth
+et autoriser les redirections exactes `http://localhost:5500/connexion`
+et `http://localhost:5500/profil`.
+
+### Démarrer, vérifier et arrêter
+
+Depuis le dossier `atelier-rag-api` utilisé ci-dessus :
+
+```bash
+cd ../atelier-site
+./scripts/start.sh
+./scripts/check.sh
+./scripts/stop.sh
+```
+
+Ouvrir le site avant d’arrêter les serveurs.
+
+| Service | Adresse |
+|---|---|
+| Frontend | http://localhost:5500 |
+| API FastAPI et Swagger | http://127.0.0.1:8001/docs |
+| État de l’API | http://127.0.0.1:8001/health |
+
+Les scripts lisent le `.env` du backend. Les journaux sont dans `atelier-site/.atelier-run/`.
+`check.sh` vérifie le frontend, FastAPI et la connectivité de Supabase Auth. Les résultats
+sur Ollama, les modèles et le catalogue sont informatifs. `stop.sh` arrête les deux serveurs
+démarrés par `start.sh`. Ollama se lance séparément si nécessaire.
+
+### Démarrage manuel
+
+Dans un premier terminal, depuis `atelier-rag-api` :
+
+```bash
+.venv/bin/python -m uvicorn app.main:app --env-file .env --host 127.0.0.1 --port 8001
+```
+
+Dans un second terminal, depuis `atelier-site`, reprendre uniquement les valeurs publiques
+du `.env` backend :
 
 ```bash
 export SUPABASE_URL='https://votre-projet.supabase.co'
@@ -29,9 +79,27 @@ export ATELIER_API_URL='http://127.0.0.1:8001'
 python3 server.py
 ```
 
-Ouvrir **http://localhost:5500**. Le serveur injecte ces paramètres publics dans le navigateur.
-L’adresse du site doit figurer dans `ALLOWED_ORIGINS` côté FastAPI. La configuration Supabase
-et les migrations sont nécessaires aux espaces authentifiés.
+Sous Windows natif, utiliser deux fenêtres PowerShell. Pour l’API, suivre les commandes
+Windows du README backend. Pour le site, depuis `atelier-site` :
+
+```powershell
+$env:SUPABASE_URL = "https://votre-projet.supabase.co"
+$env:SUPABASE_ANON_KEY = "votre-clé-publique"
+$env:ATELIER_API_URL = "http://127.0.0.1:8001"
+python server.py
+```
+
+Arrêter les serveurs manuels avec `Ctrl+C` dans leurs terminaux.
+[Commandes backend et configuration Ollama](https://github.com/Hetic-Hackathon-Givaudan-2026-Adam/atelier-rag-api)
+
+## Site actuel et ancienne démo en ligne
+
+Le site actuel utilise Supabase Auth et PostgreSQL pour le profil, les projets, les
+commandes et les messages. Il comprend un espace client et un espace commercial.
+
+L’ancienne démo en ligne est un prototype autonome. Ses réponses sont scriptées et ses
+données restent dans le navigateur via `localStorage`. Son bouton « Réinitialiser la démo »
+réinitialise ces données locales. [Ancienne démo](https://claude.ai/artifact/VpLQhAtaY8RcQhq6XHQYSR)
 
 ## Connexion à l’IA locale
 
