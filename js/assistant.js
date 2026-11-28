@@ -19,7 +19,7 @@
                    projectUpdates, step, blends?, action?, confirmation?,
                    recap?, resume?, entry? }
                  (entry: first turn of a new project — the UI offers
-                  "Discuter avec l'Atelier" or "Importer mon brief")
+                  "Décrire mon projet" or "Importer mon brief")
 
    projectState also carries projectId / projectName / blends / favorite
    when an existing project is resumed. "message" may contain *italic* words.

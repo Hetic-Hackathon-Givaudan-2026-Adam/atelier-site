@@ -250,9 +250,26 @@
   const rich = (text) => String(text).split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? h("em", {}, part) : part));
   const plain = (text) => String(text).replace(/\*([^*]+)\*/g, "$1");
 
-  function atelierMsg(text) {
+  // AI disclosure (EU AI Act transparency): under the first assistant message
+  // of each conversation only (reset by start(), so again after "Recommencer").
+  // Plain text in the thread, which is not a live region: read once, in order.
+  let aiNoticeShown = false;
+  const AI_NOTICE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" /></svg>';
+  function aiNotice() {
+    const note = h("p", { class: "msg-ai-note" }, h("span", { class: "msg-ai-icon" }), "Assistant IA · Ses propositions sont ensuite vérifiées par nos parfumeurs.");
+    note.querySelector(".msg-ai-icon").innerHTML = AI_NOTICE_ICON;
+    return note;
+  }
+
+  // withAiNotice: only for the assistant's conversation turns (renderTurn),
+  // never under an error or a confirmation
+  function atelierMsg(text, { withAiNotice = false } = {}) {
     const body = h("div", { class: "msg-body" },
-      h("p", { class: "msg-text" }, h("span", { class: "sr-only" }, "L'Atelier : "), rich(text)));
+      h("p", { class: "msg-text" }, h("span", { class: "sr-only" }, "L'assistant\u00a0: "), rich(text)));
+    if (withAiNotice && !aiNoticeShown) {
+      aiNoticeShown = true;
+      body.append(aiNotice());
+    }
     const el = h("div", { class: "msg msg--atelier" }, mono(), body);
     thread.append(el);
     return { el, body };
@@ -335,7 +352,7 @@
     input.placeholder = turn.placeholder || (state.step === "done" ? "Une question ? Écrivez-nous…" : DEFAULT_PLACEHOLDER);
 
     const message = turn.simulated && turn.step === "done" ? "Cette action a été simulée." : turn.message;
-    const { el, body } = atelierMsg(message);
+    const { el, body } = atelierMsg(message, { withAiNotice: true });
     const simulationLabel = "Mode simulation · Aucun enregistrement ni envoi.";
     if (turn.simulated) {
       body.prepend(h("p", { class: "choice-history" }, simulationLabel));
@@ -350,7 +367,7 @@
 
     if (turn.recap) body.append(recapCard());
     if (turn.projectChoices) focusTarget = renderProjectChoices(body, turn.projectChoices);
-    // first turn of a new project: "Discuter avec l'Atelier" / "Importer mon brief"
+    // first turn of a new project: "Décrire mon projet" / "Importer mon brief"
     if (turn.entry && turn.chips) focusTarget = renderEntry(body, turn);
     else if (turn.chips) focusTarget = renderChoices(body, turn);
     if (turn.groups) focusTarget = renderGroups(body, turn.groups, turn.selectedGroups);
@@ -867,11 +884,11 @@
       b.querySelector(".entry-icon").innerHTML = ICONS[key];
       return b;
     };
-    // returning client: "Partir d'un projet existant" · "Nouveau projet" · "Importer mon brief"
+    // returning client: "Partir d'un projet existant" · "Décrire mon projet" · "Importer mon brief"
     const history = (turn.entryOptions || []).includes("project");
     const wrap = h("div", { class: history ? "entry entry--3" : "entry", role: "group", "aria-label": "Comment souhaitez-vous commencer ?" },
       history ? card("project", "Partir d'un projet existant", "Nous reprenons ses informations, vous changez ce que vous voulez.") : null,
-      card("chat", history ? "Nouveau projet" : "Discuter avec l'Atelier", "Répondez à quelques questions, nous composons avec vous."),
+      card("chat", "Décrire mon projet", "Quelques questions suffisent\u00a0: notre assistant vous propose des assemblages en quelques minutes."),
       card("import", "Importer mon brief", "Vous avez déjà un brief ? Déposez-le, nous le lisons pour vous."));
     body.append(wrap);
     entry = { wrap, turn, body };
@@ -924,8 +941,8 @@
       postUser("Partir d'un projet existant");
       runTurn({ type: "action", action: "choose_project" });
     } else if (key === "chat" && history) {
-      // the welcome did not ask the product question: L'Atelier asks it now
-      postUser("Nouveau projet");
+      // the welcome did not ask the product question: the assistant asks it now
+      postUser("Décrire mon projet");
       state.step = "product";
       runTurn({ type: "action", action: "start_chat" });
     } else if (key === "chat") {
@@ -1409,6 +1426,7 @@
     runId++;
     setBusy(false);
     thread.textContent = "";
+    aiNoticeShown = false;
     activeChoices = null;
     openSummary = null;
     entry = null;
@@ -1431,7 +1449,7 @@
         renderNotFound();
         return;
       }
-      // the card is filled right away, then L'Atelier greets with a recap
+      // the card is filled right away, then the assistant greets with a recap
       state = projectFromStore(project);
       FIELDS.forEach((k) => renderField(k, false));
       updateCount();
