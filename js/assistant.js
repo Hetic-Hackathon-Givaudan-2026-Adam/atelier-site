@@ -24,8 +24,8 @@
    projectState also carries projectId / projectName / blends / favorite
    when an existing project is resumed. "message" may contain *italic* words.
 
-   FastAPI supplies live turns. Saved profile preferences preselect the
-   requirements chips when a project is created.
+   FastAPI supplies live turns. The scripted engine is used when chat is
+   unavailable for an authenticated client.
    ========================================================= */
 (() => {
   "use strict";
@@ -150,7 +150,7 @@
 
   /* blends currently offered: the project's own (resumed project) or the
      scenario's — never one the client rejected */
-  const offered = (s) => present(withoutRejected(s.blends && s.blends.length ? s.blends : SC.blends, directionOf(s)));
+  const offered = (s) => s.noMatch ? [] : present(withoutRejected(s.blends && s.blends.length ? s.blends : SC.blends, directionOf(s)));
 
   /* ================= the client's history =================
      Projects (Store.listProjects) and sample feedback (Orders.list) of the
@@ -494,9 +494,10 @@
     if (s.step === "reveal") {
       const text = userInput.text || "";
       if (/expert|conseill|parfumeur|humain|parler|appel/i.test(text)) return act(s, { action: "expert" });
-      const named = offered(s).find((b) => text.toLowerCase().includes(b.name.toLowerCase()));
-      if (named || /[ée]chantillon|command|tester|essayer|recevoir/i.test(text)) {
-        const blend = named || offered(s)[0];
+      const blends = offered(s);
+      const named = blends.find((b) => text.toLowerCase().includes(b.name.toLowerCase()));
+      if (named || (blends.length && /[ée]chantillon|command|tester|essayer|recevoir/i.test(text))) {
+        const blend = named || blends[0];
         return {
           message: `Très bien. Voici le récapitulatif pour ${blend.name}.`,
           step: "reveal",
@@ -563,7 +564,6 @@
     const next = { ...s, ...updates };
     const nextStep = SC.order[SC.order.indexOf(s.step) + 1] || "reveal";
     const turn = ask(nextStep, next, { projectUpdates: updates });
-    if (nextStep === "constraints") preselectUsual(turn, s);
     if (nextStep === "reveal") {
       // a resumed project whose brief was edited gets its own proposed blends again;
       // a new project gets the blends of its olfactory direction
@@ -573,13 +573,31 @@
     return turn;
   }
 
-  async function getAssistantTurn(projectState, userInput) {
-    const turn = await AtelierAPI.chat(projectState, userInput);
-    const usual = profileConstraints();
-    if (turn?.step === "constraints" && usual) {
-      turn.selected = usual.filter((item) => turn.chips?.includes(item));
-      if (turn.selected.length) turn.hint = "Pré-sélectionné d'après vos habitudes (Mon profil).";
-      else delete turn.hint;
+  async function getAssistantTurn(projectState, userInput, simulation = false) {
+    let turn;
+    if (!simulation) {
+      try {
+        turn = await AtelierAPI.chat(projectState, userInput);
+      } catch (error) {
+        if (!error.unavailable) throw error;
+        simulation = true;
+      }
+    }
+    if (simulation) {
+      await AtelierAPI.verifySession();
+      turn = { ...await simulatedTurn(projectState, userInput), simulated: true };
+    }
+
+    if (turn.step === "constraints") {
+      const own = profileConstraints();
+      const usual = own ?? (simulation && projectState?.existingClient ? inferredConstraints() : null);
+      if (usual) {
+        turn.selected = usual.filter((item) => turn.chips?.includes(item));
+        if (turn.selected.length) {
+          turn.hint = own ? "Pré-sélectionné d'après vos habitudes (Mon profil)."
+            : "Pré-sélectionné comme pour vos projets précédents.";
+        } else delete turn.hint;
+      }
     }
     return turn;
   }

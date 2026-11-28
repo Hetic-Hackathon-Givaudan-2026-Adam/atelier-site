@@ -3,15 +3,33 @@ window.AtelierAPI = (() => {
   const api = { status: "unknown" };
 
   async function request(path, options, timeout) {
-    const response = await fetch(config.apiUrl + path, {
-      ...options, signal: AbortSignal.timeout(timeout),
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      throw new Error(typeof body.detail === "string" ? body.detail : `Erreur du service Atelier (${response.status}).`);
+    let response;
+    try {
+      response = await fetch(config.apiUrl + path, {
+        ...options, signal: AbortSignal.timeout(timeout),
+      });
+    } catch (error) {
+      if (!(error instanceof TypeError) && error.name !== "TimeoutError") throw error;
+      throw Object.assign(new Error("L’API Atelier ne répond pas.", { cause: error }), { unavailable: true });
     }
-    return body;
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => null))?.detail;
+      throw Object.assign(new Error(
+        typeof detail === "string" ? detail : detail?.message || `Erreur du service Atelier (${response.status}).`,
+      ), {
+        unavailable: [502, 504].includes(response.status)
+          || (response.status === 503 && detail?.code === "ollama_unavailable"),
+      });
+    }
+    return response.json();
   }
+
+  api.verifySession = async () => {
+    const { data, error } = await supabaseClient.auth.getUser();
+    if (error || !data.user || data.user.id !== window.AtelierSession.get()?.id) {
+      throw new Error(error?.message || "Reconnectez-vous pour continuer.");
+    }
+  };
 
   async function token() {
     const { data, error } = await supabaseClient.auth.getSession();
