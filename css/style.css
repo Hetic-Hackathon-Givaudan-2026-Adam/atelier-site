@@ -947,3 +947,36 @@ html.reduced .stage { background: var(--page); }
   line-height: 1;
 }
 .nav-badge[hidden] { display: none; }
+
+/* ---------------- Account pages: content hidden until the data is loaded ----------------
+   <main aria-busy="true"> from the HTML (first paint); js/page-loading.js
+   removes it once the page has rendered the right view. */
+main[aria-busy="true"] > :not(.page-loader) { visibility: hidden; }
+.page-loader {
+  margin: 0 auto;
+  max-width: 1240px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  animation: page-loader-in 0.6s var(--ease) both;
+}
+.page-loader::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: page-loader-pulse 1.4s ease-in-out infinite;
+}
+.page-loader--error { color: var(--ink); }
+.page-loader--error::before { animation: none; }
+main.is-revealing { animation: page-reveal 0.6s var(--ease) both; }
+@keyframes page-loader-in { from { opacity: 0; } }
+@keyframes page-loader-pulse { 50% { opacity: 0.25; } }
+@keyframes page-reveal { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-loader, .page-loader::before, main.is-revealing { animation: none; }
+}

@@ -386,4 +386,7 @@
     returningClient ||= Store.projects().some((project) => project.status !== "draft");
     renderHabits();
   }
+  // reveal the page (js/page-loading.js); without the data, the account
+  // information above is still right, and the error message is shown
+  window.AtelierPageLoad?.done();
 })();

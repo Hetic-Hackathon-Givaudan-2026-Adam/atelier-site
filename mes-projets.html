@@ -32,14 +32,14 @@
     </nav>
   </header>
 
-  <main class="space" id="contenu">
+  <main class="space" id="contenu" aria-busy="true">
     <div class="space-inner" id="space">
 
       <!-- ================= Client existant ================= -->
       <section class="welcome rise" data-mode="client" aria-labelledby="welcome-title">
         <div>
           <span class="eyebrow">Espace client</span>
-          <h1 class="space-title" id="welcome-title">Bonjour <em data-first-name>Client</em>.</h1>
+          <h1 class="space-title" id="welcome-title">Bonjour <em data-first-name></em>.</h1>
           <p class="space-sub">Reprenez un projet ou commencez-en un nouveau.</p>
         </div>
         <a href="creer-projet" class="btn btn-primary">Créer un projet</a>
@@ -87,7 +87,7 @@
         <div class="welcome welcome--new rise">
           <div>
             <span class="eyebrow">Nouveau compte</span>
-            <h1 class="space-title" id="onboarding-title">Bienvenue dans l'<em>Atelier</em>, <span data-first-name>Client</span>.</h1>
+            <h1 class="space-title" id="onboarding-title">Bienvenue dans l'<em>Atelier</em>, <span data-first-name></span>.</h1>
             <p class="space-sub">Créez votre premier projet : nous vous guidons pas à pas.</p>
             <a href="creer-projet" class="btn btn-primary btn-large">Créer mon premier projet</a>
           </div>
@@ -129,6 +129,7 @@
     <p><span class="footer-brand">Givaudan Atelier</span> — Prototype hackathon HETIC × Givaudan 2026</p>
   </footer>
 
+  <script src="js/page-loading.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/samples.js"></script>
   <script src="js/data.js"></script>
