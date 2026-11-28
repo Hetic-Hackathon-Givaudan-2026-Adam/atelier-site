@@ -1,4 +1,10 @@
-/* Validation locale des fichiers, extraction par l’API et résumé du brief. */
+/* Validation locale des fichiers, extraction par l’API et résumé du brief.
+   When the RAG API is unavailable (error.unavailable from js/api.js: network
+   error, timeout, 502/504, 503 ollama_unavailable), the import falls back to a
+   simplified local reading, flagged { simulated: true }: the example brief gets
+   its scripted result, a .txt file is read in the browser with the
+   conversation's keywords, a PDF / Word file (not readable here) gets empty
+   fields to complete. Real file errors (413 / 415 / 422) stay errors. */
 window.AtelierBriefImport = (() => {
   "use strict";
 
@@ -7,6 +13,7 @@ window.AtelierBriefImport = (() => {
   const ACCEPT = ".pdf,.docx,.txt";
   const FORMATS_LINE = "PDF, Word (.docx) ou texte — 10 Mo maximum";
   const API_EXAMPLE = { name: "Brief_Gel-douche_AquaSport.txt", url: "assets/brief-exemple.txt" };
+  const FIELD_KEYS = ["product", "target", "ambiance", "notes", "constraints", "intensity", "market", "volume", "launch"];
 
   // the example shown in the file chip: a real text file when the API answers
   const example = () => ({ name: API_EXAMPLE.name, size: 1400 });
@@ -29,6 +36,8 @@ window.AtelierBriefImport = (() => {
   }
 
 
+  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
   async function exampleFile() {
     const res = await fetch(API_EXAMPLE.url);
     if (!res.ok) throw new Error(`example ${res.status}`);
@@ -40,8 +49,66 @@ window.AtelierBriefImport = (() => {
     try {
       return await AtelierAPI.importBrief(file || await exampleFile());
     } catch (error) {
-      return { error: error.message };
+      // refused document (size, format, unreadable) or session: shown in the drop zone
+      if (!error.unavailable) return { error: error.message };
+      return simulatedAnalysis(file);
     }
+  }
+
+  /* ---------------- simplified reading (API unavailable) ---------------- */
+  const has = (fields, k) => (Array.isArray(fields[k]) ? fields[k].length > 0 : Boolean(fields[k]));
+  const emptyFields = () => ({ product: null, target: null, ambiance: [], notes: [], constraints: [], intensity: null, market: null, volume: null, launch: null });
+
+  // the conversation's keyword lists (js/scenario.js), applied to the text
+  function readText(text) {
+    const SC = window.AtelierScenario;
+    const fields = emptyFields();
+    if (!SC || !text) return fields;
+    const K = SC.keywords;
+    const first = (list) => { for (const [re, v] of list || []) if (re.test(text)) return v; return null; };
+    const all = (list) => { const out = []; for (const [re, v] of list || []) if (re.test(text) && !out.includes(v)) out.push(v); return out; };
+    fields.product = first(K.product);
+    fields.target = first(K.target);
+    fields.ambiance = all(K.ambiance).filter((a) => a !== "Je ne sais pas");
+    const notes = all(K.notes);
+    fields.ambiance.forEach((a) => (SC.ambianceNotes[a] || []).forEach((n) => { if (!notes.includes(n)) notes.push(n); }));
+    fields.notes = notes.slice(0, SC.maxNotes || 4);
+    fields.constraints = all(K.constraints).filter((c) => c !== "Aucune");
+    fields.intensity = first(K.intensity);
+    fields.market = first(K.market);
+    return fields;
+  }
+
+  // "Brief_Gel-douche_AquaSport.docx" → "Brief Gel douche AquaSport"
+  const nameFromFile = (fileName) => String(fileName || "Projet").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Projet";
+
+  async function simulatedAnalysis(file) {
+    await delay(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600);
+    let fields;
+    let projectName;
+    if (!file) {
+      // the example brief: its scripted result (same content as assets/brief-exemple.txt)
+      fields = {
+        product: "Gel douche", target: "Sportifs", ambiance: ["Énergie", "Fraîcheur"],
+        notes: ["Agrumes", "Menthe", "Notes vertes"], constraints: ["Naturel", "Vegan"],
+        intensity: "Modérée", market: "Europe", volume: null, launch: null,
+      };
+      projectName = "Gel douche Aqua Sport";
+    } else {
+      const ext = String(file.name).split(".").pop().toLowerCase();
+      fields = ext === "txt" ? readText(await file.text().catch(() => "")) : emptyFields();
+      projectName = nameFromFile(file.name);
+    }
+    const found = FIELD_KEYS.filter((k) => has(fields, k));
+    return {
+      simulated: true,
+      fileName: file ? file.name : API_EXAMPLE.name,
+      summary: found.length ? buildBriefSummary(fields) : "",
+      projectName,
+      fields,
+      found,
+      missing: FIELD_KEYS.filter((k) => !has(fields, k)),
+    };
   }
 
   /* ---------------- summary rewritten from the current fields ----------------

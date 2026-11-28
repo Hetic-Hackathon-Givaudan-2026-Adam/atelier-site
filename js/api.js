@@ -46,11 +46,33 @@ window.AtelierAPI = (() => {
     }),
   }, config.chatTimeoutMs);
 
-  api.saveProject = async (id, revision, snapshot) => request("/atelier/projects/save", {
-    method: "POST",
-    headers: { ...await token(), "Content-Type": "application/json" },
-    body: JSON.stringify({ project: id, expected_revision: revision, snapshot }),
-  }, 15000);
+  // The API's /atelier/projects/save relays to the Supabase RPC
+  // public.atelier_save_project with the client's own token. When the API is
+  // unavailable (and only then), the same RPC is called directly, with the
+  // same arguments and revision check (protected by RLS / SECURITY DEFINER,
+  // granted to authenticated clients). Its errors keep the API's wording.
+  api.saveProject = async (id, revision, snapshot) => {
+    try {
+      return await request("/atelier/projects/save", {
+        method: "POST",
+        headers: { ...await token(), "Content-Type": "application/json" },
+        body: JSON.stringify({ project: id, expected_revision: revision, snapshot }),
+      }, 15000);
+    } catch (error) {
+      if (!error.unavailable || typeof supabaseClient === "undefined" || !supabaseClient) throw error;
+      const { data, error: rpcError } = await supabaseClient.rpc("atelier_save_project", {
+        project: id, expected_revision: revision, snapshot,
+      });
+      if (rpcError) {
+        const message = ["PT409", "40001", "23505"].includes(rpcError.code)
+          ? "Le projet a changé. Rechargez la page avant de continuer."
+          : rpcError.code === "22023" ? "Les données du projet sont invalides ou trop volumineuses."
+            : "Impossible d’enregistrer le projet dans Supabase.";
+        throw new Error(message, { cause: rpcError });
+      }
+      return Array.isArray(data) ? data[0] : data;
+    }
+  };
 
   api.deleteAccount = async (password) => request("/atelier/account/delete", {
     method: "POST",

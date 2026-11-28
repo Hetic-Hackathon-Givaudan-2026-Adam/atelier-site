@@ -750,6 +750,17 @@
 .import-formats { margin: 10px 0 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
 .import-error { margin: 8px 0 0; font-size: 0.86rem; color: #b0163f; text-align: center; }
 .import-error:empty { display: none; }
+/* brief read without the AI (API unavailable), above the review card */
+.import-simplified {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgba(230, 0, 126, 0.05);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
 .import-privacy {
   display: flex;
   align-items: center;
