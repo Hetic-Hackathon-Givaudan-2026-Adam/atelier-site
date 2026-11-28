@@ -71,7 +71,10 @@
     kids.flat().forEach((c) => { if (c != null) el.append(c.nodeType ? c : document.createTextNode(c)); });
     return el;
   }
-  const mono = () => h("span", { class: "mono", "aria-hidden": "true" }, "GA");
+  // the AI assistant's mark (assets/assistant-logo.svg) as an <img>: inlining the
+  // SVG in every message would make its gradient ids clash
+  const mono = () => h("span", { class: "mono", "aria-hidden": "true" },
+    h("img", { class: "mono-logo", src: "assets/assistant-logo.svg", alt: "", "aria-hidden": "true", width: "38", height: "38", decoding: "async" }));
 
   /* ---------------- layout helpers ---------------- */
   // focus / native scrolling must never leave a control under the fixed

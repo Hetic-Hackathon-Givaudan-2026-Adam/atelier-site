@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Assistant Givaudan Atelier">
+  <defs>
+    <path id="atl-p" d="M 46 39 C 42 30.5 43.5 18 51.5 14 C 59.5 10.5 65 18 61.5 26.5 C 58.8 33.2 52 37.5 46 39 Z"/>
+    <path id="atl-h" d="M 50.5 19 C 53.5 16.5 57.5 17.5 57.5 20.5 C 55 20 52.5 21 50.5 24 C 49.5 22.5 49.6 20.5 50.5 19 Z"/>
+    <linearGradient id="atl-g1" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FF9FD0"/><stop offset="1" stop-color="#E6007E"/></linearGradient>
+    <linearGradient id="atl-g2" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FF7DBE"/><stop offset="1" stop-color="#D50074"/></linearGradient>
+    <linearGradient id="atl-g3" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F84FA6"/><stop offset="1" stop-color="#C4006B"/></linearGradient>
+    <linearGradient id="atl-g4" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#EC2C8E"/><stop offset="1" stop-color="#A3005A"/></linearGradient>
+    <linearGradient id="atl-g5" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#D9157C"/><stop offset="1" stop-color="#8A004C"/></linearGradient>
+  </defs>
+  <g><use href="#atl-p" fill="url(#atl-g1)"/><use href="#atl-h" fill="#fff" fill-opacity="0.55"/></g>
+  <g transform="rotate(72 50 50)"><use href="#atl-p" fill="url(#atl-g2)"/><use href="#atl-h" fill="#fff" fill-opacity="0.5"/></g>
+  <g transform="rotate(144 50 50)"><use href="#atl-p" fill="url(#atl-g3)"/><use href="#atl-h" fill="#fff" fill-opacity="0.45"/></g>
+  <g transform="rotate(216 50 50)"><use href="#atl-p" fill="url(#atl-g4)"/><use href="#atl-h" fill="#fff" fill-opacity="0.4"/></g>
+  <g transform="rotate(288 50 50)"><use href="#atl-p" fill="url(#atl-g5)"/><use href="#atl-h" fill="#fff" fill-opacity="0.35"/></g>
+</svg>
