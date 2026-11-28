@@ -36,7 +36,10 @@
   const DEFAULT_PLACEHOLDER = "Décrivez votre projet…";
 
   let state;
-  let simulation = false;
+  // Simulation is decided turn by turn: each new message tries the API again.
+  // Only a conversation that ENDED in simulation (sample/expert simulated)
+  // stays simulated, so a simulated order is never saved afterwards.
+  let simulatedEnd = false;
   let runId = 0;        // bumped on restart: pending turns are dropped
   let busy = false;
   let lastVia = "load"; // "chip" | "text" | "load": decides where focus goes
@@ -309,24 +312,33 @@
     const before = structuredClone(state);
     let committed = false;
     try {
-      turn = replay || await getAssistantTurn(before, userInput, simulation);
+      turn = replay || await getAssistantTurn(before, userInput, simulatedEnd);
       if (id !== runId) return;
       if (typing) typing.remove();
-      simulation ||= Boolean(turn.simulated);
+      const simulated = Boolean(turn.simulated);
       applyUpdates(turn.projectUpdates, turn.changed || []);
       state.step = turn.step || state.step;
       if (turn.blends) {
         state.blends = turn.blends;
         state.noMatch = Boolean(turn.noMatch) || !turn.blends.length;
       }
-      if (!simulation && userInput && userInput.action !== "resume" && userInput.action !== "choose_project") {
+      const endsSimulated = simulatedEnd || (simulated && state.step === "done");
+      let unsavedHistory = null;
+      if (userInput && userInput.action !== "resume" && userInput.action !== "choose_project") {
         const history = [...transcript, { input: userInput, reply: turn.message }];
-        await persist(history, turn, id);
-        if (id !== runId) return;
-        transcript = history;
-        committed = true;
+        // a simulated turn is not saved now; the next live turn saves the whole conversation
+        if (simulated || endsSimulated) unsavedHistory = history;
+        else {
+          await persist(history, turn, id);
+          if (id !== runId) return;
+          transcript = history;
+          committed = true;
+        }
       }
       await renderTurn(turn, id);
+      if (id !== runId) return;
+      simulatedEnd = endsSimulated;
+      if (unsavedHistory) transcript = unsavedHistory;
     } catch (error) {
       if (id !== runId) return;
       if (committed) { AtelierData.report(error); return; }
@@ -1120,9 +1132,7 @@
       openImport("Je n'ai pas pu lire ce document. Pouvez-vous réessayer avec un autre fichier ?");
       return;
     }
-    // API unavailable: simplified local reading, and the rest of this
-    // conversation goes on in simulation (as when a chat turn falls back)
-    if (result.simulated) simulation = true;
+    // API unavailable: simplified local reading; the next turn tries the API again
     renderReview(result);
   }
 
@@ -1403,7 +1413,7 @@
     lockActive();
     postUser(text);
     // A completed live project can receive messages for the sales team.
-    if (state.step === "done" && !simulation) {
+    if (state.step === "done" && !simulatedEnd) {
       answerAfterEnd(text);
       return;
     }
@@ -1443,7 +1453,7 @@
     review = null;
     pendingProjectId = null;
     transcript = [];
-    simulation = false;
+    simulatedEnd = false;
     input.disabled = false;
     input.value = "";
     state = freshState();
