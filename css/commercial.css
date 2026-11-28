@@ -31,6 +31,8 @@
   font-size: 0.95rem;
 }
 .sales-who { color: var(--muted); }
+/* empty until the signed-in account is known (no placeholder name) */
+.sales-avatar:empty { visibility: hidden; }
 .sales-who strong { color: var(--ink); font-weight: 400; }
 .sales-switch {
   margin-left: 6px;

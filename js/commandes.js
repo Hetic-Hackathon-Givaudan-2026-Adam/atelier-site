@@ -1065,4 +1065,7 @@
     else handleHash();
   }, reduced ? 0 : 350);
   window.addEventListener("hashchange", handleHash);
+
+  // the right view is rendered: reveal the page (js/page-loading.js)
+  window.AtelierPageLoad?.done();
 })();

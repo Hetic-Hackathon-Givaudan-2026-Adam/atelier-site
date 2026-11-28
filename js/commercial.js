@@ -442,4 +442,7 @@
   }
   openFromHash();
   window.addEventListener("hashchange", openFromHash);
+
+  // the right view is rendered: reveal the page (js/page-loading.js)
+  window.AtelierPageLoad?.done();
 })();

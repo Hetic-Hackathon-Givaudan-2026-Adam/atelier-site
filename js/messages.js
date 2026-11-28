@@ -279,6 +279,8 @@
     renderFilter();
     render();
   }
+  // the right view is rendered: reveal the page (js/page-loading.js)
+  window.AtelierPageLoad?.done();
   // opening the page reads everything: the header badge disappears
   await M.markAllRead().catch(AtelierData.report);
   const refreshBadge = () => { if (S.renderMessagesBadge) S.renderMessagesBadge(); };

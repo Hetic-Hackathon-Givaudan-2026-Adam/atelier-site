@@ -176,4 +176,7 @@
 
   /* ---------------- Toast ---------------- */
   // dedicated contact card: js/contact.js ("Contacter" → /messages, appointment slots)
+
+  // the right view is rendered: reveal the page (js/page-loading.js)
+  window.AtelierPageLoad?.done();
 })();
