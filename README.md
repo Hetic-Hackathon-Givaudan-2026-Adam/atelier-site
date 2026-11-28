@@ -20,32 +20,35 @@ Les données sont gardées dans le navigateur (`localStorage`). Le bouton « Ré
 
 ## Lancer en local
 
-Site statique (HTML, CSS, JavaScript, sans build). Avec [Node.js](https://nodejs.org) :
+Depuis le dossier `atelier-site`, renseigner la configuration publique et démarrer le serveur Python :
 
-```powershell
-npx serve . -l 3000
+```bash
+export SUPABASE_URL='https://votre-projet.supabase.co'
+export SUPABASE_ANON_KEY='votre-clé-publique'
+export ATELIER_API_URL='http://127.0.0.1:8001'
+python3 server.py
 ```
 
-Puis ouvrir **http://localhost:3000**. Le port **3000** est celui autorisé par l'API (CORS).
+Ouvrir **http://localhost:5500**. Le serveur injecte ces paramètres publics dans le navigateur.
+L’adresse du site doit figurer dans `ALLOWED_ORIGINS` côté FastAPI. La configuration Supabase
+et les migrations sont nécessaires aux espaces authentifiés.
 
-## Connexion à l'IA locale (atelier-rag-api)
+## Connexion à l’IA locale
 
-Le site utilise l'API [atelier-rag-api](https://github.com/Hetic-Hackathon-Givaudan-2026-Adam/atelier-rag-api)
-quand elle tourne sur le même ordinateur (`http://127.0.0.1:8001`, réglable dans `js/config.js`) :
-
-- une **pastille** indique l'état : « IA locale connectée » ou « Mode simulation » (cliquer pour vérifier à nouveau) ;
-- la conversation « Créer un projet » et l'import de brief passent alors par l'IA locale (Ollama) ;
-- si l'API ne répond pas, est arrêtée ou trop lente, le site **repasse automatiquement en simulation**,
-  sans erreur pour le client.
-
-Pour tester avec une autre adresse : `localStorage.setItem("atelierApiUrl", "http://127.0.0.1:8002")` dans la console.
+La conversation appelle FastAPI en priorité. Si l’API est injoignable, dépasse le délai ou
+signale qu’Ollama a échoué, le moteur du navigateur prend le relais après vérification de la
+session Supabase. Chaque réponse concernée porte la mention « Mode simulation ».
+La conversation se poursuit en simulation jusqu’à « Recommencer » ou au rechargement de la page.
+Les tours simulés restent en mémoire et ne créent aucun projet, message ou envoi.
+Les erreurs d’authentification, de droits et de persistance restent visibles.
+L’import de document reste traité par l’API selon sa configuration Ollama.
 
 ## Organisation du code
 
 | Dossier / fichier | Contenu |
 |---|---|
 | `*.html` | Les pages : accueil, connexion, créer un projet, mes projets, commandes, messages, mon profil, espace commercial |
-| `js/` | Un fichier par page, plus `api.js` (client de l'API), `assistant.js` (moteur simulé), `store.js` (données locales) |
+| `js/` | Un fichier par page, plus `api.js` (client de l'API), `assistant.js` (moteur simulé), `store.js` (accès aux données Supabase) |
 | `css/` | Styles, un fichier par page plus `style.css` commun |
 | `frames/`, `video.mp4` | Animation de la page d'accueil |
 

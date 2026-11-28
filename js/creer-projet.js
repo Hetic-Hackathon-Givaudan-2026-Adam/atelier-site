@@ -36,6 +36,7 @@
   const DEFAULT_PLACEHOLDER = "Décrivez votre projet…";
 
   let state;
+  let simulation = false;
   let runId = 0;        // bumped on restart: pending turns are dropped
   let busy = false;
   let lastVia = "load"; // "chip" | "text" | "load": decides where focus goes
@@ -288,16 +289,17 @@
     const before = structuredClone(state);
     let committed = false;
     try {
-      turn = replay || await getAssistantTurn(before, userInput);
+      turn = replay || await getAssistantTurn(before, userInput, simulation);
       if (id !== runId) return;
       if (typing) typing.remove();
+      simulation ||= Boolean(turn.simulated);
       applyUpdates(turn.projectUpdates, turn.changed || []);
       state.step = turn.step || state.step;
       if (turn.blends) {
         state.blends = turn.blends;
         state.noMatch = Boolean(turn.noMatch) || !turn.blends.length;
       }
-      if (userInput && userInput.action !== "resume" && userInput.action !== "choose_project") {
+      if (!simulation && userInput && userInput.action !== "resume" && userInput.action !== "choose_project") {
         const history = [...transcript, { input: userInput, reply: turn.message }];
         await persist(history, turn, id);
         if (id !== runId) return;
@@ -332,13 +334,18 @@
     stageForStep(state.step);
     input.placeholder = turn.placeholder || (state.step === "done" ? "Une question ? Écrivez-nous…" : DEFAULT_PLACEHOLDER);
 
-    const { el, body } = atelierMsg(turn.message);
+    const message = turn.simulated && turn.step === "done" ? "Cette action a été simulée." : turn.message;
+    const { el, body } = atelierMsg(message);
+    const simulationLabel = "Mode simulation · Aucun enregistrement ni envoi.";
+    if (turn.simulated) {
+      body.prepend(h("p", { class: "choice-history" }, simulationLabel));
+    }
     // say which fields of the project card were updated
     const labels = changed.map((k) => {
       const row = fieldsEl.querySelector(`[data-field="${k}"] dt`);
       return row ? row.textContent : null;
     }).filter(Boolean);
-    announce(plain(turn.message) + (labels.length ? ` Mis à jour : ${labels.join(", ")}.` : ""));
+    announce((turn.simulated ? simulationLabel + " " : "") + plain(message) + (labels.length ? ` Mis à jour : ${labels.join(", ")}.` : ""));
     let focusTarget = null;
 
     if (turn.recap) body.append(recapCard());
@@ -362,7 +369,7 @@
     }
     if (state.step === "done") {
       lockOffers();
-      body.append(turn.confirmation ? confirmationCard(turn.confirmation) : projectLink());
+      if (!turn.simulated) body.append(turn.confirmation ? confirmationCard(turn.confirmation) : projectLink());
       focusTarget = body.querySelector(".btn, .side-link");
       scrollToEl(el);
     }
@@ -1369,8 +1376,8 @@
     }
     lockActive();
     postUser(text);
-    // project finished: the message goes to the sales rep, never to the engine
-    if (state.step === "done") {
+    // A completed live project can receive messages for the sales team.
+    if (state.step === "done" && !simulation) {
       answerAfterEnd(text);
       return;
     }
@@ -1409,6 +1416,7 @@
     review = null;
     pendingProjectId = null;
     transcript = [];
+    simulation = false;
     input.disabled = false;
     input.value = "";
     state = freshState();
