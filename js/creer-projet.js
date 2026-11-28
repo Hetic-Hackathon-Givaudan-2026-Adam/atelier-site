@@ -970,7 +970,7 @@
       pick, fileInput);
     zone.querySelector(".dropzone-icon").innerHTML = ICONS.drop;
     const error = h("p", { class: "import-error", id: `imp-error-${n}`, "aria-live": "assertive" });
-    const privacy = h("p", { class: "import-privacy" }, h("span", { class: "import-lock", "aria-hidden": "true" }), "Votre document est analysé en local et reste confidentiel.");
+    const privacy = h("p", { class: "import-privacy" }, h("span", { class: "import-lock", "aria-hidden": "true" }), "Votre document est analysé sur nos propres serveurs et reste confidentiel.");
     privacy.querySelector(".import-lock").innerHTML = LOCK_ICON;
     const example = h("button", { type: "button", class: "link-btn" }, "Essayer avec un brief exemple");
     const back = h("button", { type: "button", class: "link-btn import-back" }, "Revenir à la discussion");
