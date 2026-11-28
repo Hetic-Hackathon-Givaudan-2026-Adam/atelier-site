@@ -367,7 +367,7 @@
 
     if (turn.recap) body.append(recapCard());
     if (turn.projectChoices) focusTarget = renderProjectChoices(body, turn.projectChoices);
-    // first turn of a new project: "Parlez-nous de votre projet" / "Importer mon brief"
+    // first turn of a new project: "Décrire mon projet" / "Importer mon brief"
     if (turn.entry && turn.chips) focusTarget = renderEntry(body, turn);
     else if (turn.chips) focusTarget = renderChoices(body, turn);
     if (turn.groups) focusTarget = renderGroups(body, turn.groups, turn.selectedGroups);
@@ -884,11 +884,11 @@
       b.querySelector(".entry-icon").innerHTML = ICONS[key];
       return b;
     };
-    // returning client: "Partir d'un projet existant" · "Parlez-nous de votre projet" · "Importer mon brief"
+    // returning client: "Partir d'un projet existant" · "Décrire mon projet" · "Importer mon brief"
     const history = (turn.entryOptions || []).includes("project");
     const wrap = h("div", { class: history ? "entry entry--3" : "entry", role: "group", "aria-label": "Comment souhaitez-vous commencer ?" },
       history ? card("project", "Partir d'un projet existant", "Nous reprenons ses informations, vous changez ce que vous voulez.") : null,
-      card("chat", "Parlez-nous de votre projet", "Quelques questions suffisent\u00a0: notre assistant vous propose des assemblages en quelques minutes."),
+      card("chat", "Décrire mon projet", "Quelques questions suffisent\u00a0: notre assistant vous propose des assemblages en quelques minutes."),
       card("import", "Importer mon brief", "Vous avez déjà un brief ? Déposez-le, nous le lisons pour vous."));
     body.append(wrap);
     entry = { wrap, turn, body };
@@ -942,7 +942,7 @@
       runTurn({ type: "action", action: "choose_project" });
     } else if (key === "chat" && history) {
       // the welcome did not ask the product question: the assistant asks it now
-      postUser("Parlez-nous de votre projet");
+      postUser("Décrire mon projet");
       state.step = "product";
       runTurn({ type: "action", action: "start_chat" });
     } else if (key === "chat") {
