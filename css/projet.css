@@ -72,18 +72,23 @@
 
 .msg--atelier {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-columns: 46px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
 /* the AI assistant's mark: the logo alone, same footprint as the former
    "GA" initials circle */
+/* 46 px (the petals fill ~70% of the square, so it weighs like the former
+   38 px circle); raised by half the extra size so its centre stays on the
+   first line of the message, as before */
 .mono {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
+  margin-top: -4px;
 }
+.msg--typing .mono { margin-top: 0; } /* centred on the dots */
 .mono-logo { display: block; width: 100%; height: 100%; }
 /* while the assistant is writing: a very slow turn */
 .msg--typing .mono-logo { animation: mono-turn 6s linear infinite; }
@@ -664,8 +669,8 @@
 
 @media (max-width: 560px) {
   .thread { gap: 24px; padding-top: 24px; }
-  .msg--atelier { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
-  .mono { width: 30px; height: 30px; }
+  .msg--atelier { grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
+  .mono { width: 36px; height: 36px; margin-top: -3px; }
   .msg-text { font-size: 1.2rem; margin-top: 1px; }
   .msg-bubble { max-width: 88%; }
   .choice { min-height: 40px; padding: 0 15px; font-size: 0.82rem; }
