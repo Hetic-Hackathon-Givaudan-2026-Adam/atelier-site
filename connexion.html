@@ -205,7 +205,7 @@
               <label class="check">
                 <input type="checkbox" id="su-gdpr" name="gdpr" required aria-describedby="su-gdpr-note" />
                 <span>J'accepte que Givaudan traite mes données pour gérer mon compte et répondre à mes demandes. <a
-                    href="#" class="text-link">En savoir plus</a></span>
+                    href="#rgpd-notice" class="text-link" role="button" aria-haspopup="dialog" aria-controls="rgpd-notice" data-rgpd-open>En savoir plus</a></span>
               </label>
               <p class="field-error" id="su-gdpr-error" aria-live="polite"></p>
               <p class="reassure" id="su-gdpr-note">
@@ -245,8 +245,50 @@
 
 
 
+  <!-- GDPR notice, opened by "En savoir plus" (sign-up form) — js/rgpd-notice.js -->
+  <div class="modal rgpd-modal" id="rgpd-notice" hidden>
+    <div class="modal-backdrop" data-rgpd-close></div>
+    <div class="modal-dialog rgpd-dialog" role="dialog" aria-modal="true" aria-labelledby="rgpd-title" tabindex="-1">
+      <button class="modal-close" type="button" aria-label="Fermer" data-rgpd-close>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <span class="eyebrow">Vos données</span>
+      <h2 id="rgpd-title" class="modal-title">Comment nous utilisons vos <em>données</em></h2>
+      <dl class="rgpd-list">
+        <div>
+          <dt>Qui traite vos données</dt>
+          <dd>Givaudan, pour le service Givaudan Atelier.</dd>
+        </div>
+        <div>
+          <dt>Quelles données</dt>
+          <dd>Nom, entreprise, pays, adresse e-mail, ainsi que vos projets, briefs, commandes, avis et messages.</dd>
+        </div>
+        <div>
+          <dt>Pourquoi</dt>
+          <dd>Gérer votre compte, préparer vos projets et vos échantillons, et échanger avec votre interlocuteur Givaudan.</dd>
+        </div>
+        <div>
+          <dt>Qui y a accès</dt>
+          <dd>Vous, votre interlocuteur Givaudan et notre hébergeur (Supabase). L'assistant IA fonctionne sur nos propres serveurs : vos briefs ne sont jamais envoyés à un service d'IA externe. Vos données ne sont jamais revendues.</dd>
+        </div>
+        <div>
+          <dt>Combien de temps</dt>
+          <dd>Tant que votre compte est actif. Si vous le supprimez, vos données sont effacées.</dd>
+        </div>
+        <div>
+          <dt>Vos droits</dt>
+          <dd>Accéder à vos données, les corriger, les supprimer ou en demander une copie, à tout moment depuis Mon profil. Vous pouvez aussi adresser une réclamation à la CNIL (<a class="text-link" href="https://www.cnil.fr" target="_blank" rel="noopener">cnil.fr<span class="sr-only"> (nouvel onglet)</span></a>).</dd>
+        </div>
+      </dl>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-rgpd-close>J'ai compris</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/ui.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/rgpd-notice.js"></script>
 </body>
 
 </html>

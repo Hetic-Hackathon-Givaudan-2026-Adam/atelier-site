@@ -353,3 +353,18 @@
   .auth-view.is-leaving,
   .auth-view.is-entering { transform: none; }
 }
+
+/* ---------------- GDPR notice (modal over the sign-up form) ---------------- */
+.rgpd-dialog {
+  width: min(600px, 100%);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rgpd-dialog .modal-title { font-size: clamp(1.8rem, 3vw, 2.4rem); margin-bottom: 24px; }
+.rgpd-list { margin: 0 0 32px; padding: 0; }
+.rgpd-list > div { padding: 14px 0; border-top: 1px solid rgba(20, 20, 20, 0.1); }
+.rgpd-list > div:last-child { border-bottom: 1px solid rgba(20, 20, 20, 0.1); }
+.rgpd-list dt { margin: 0 0 4px; font-size: 0.95rem; font-weight: 500; color: var(--ink); }
+.rgpd-list dd { margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--ink-soft); }
