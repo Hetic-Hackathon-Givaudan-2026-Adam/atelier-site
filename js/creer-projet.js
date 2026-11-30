@@ -14,7 +14,9 @@
   const { getAssistantTurn, projectName } = window.AtelierAssistant;
   // blends on screen: the project's own (resumed project or RAG bank), otherwise the scenario's —
   // none when the RAG API found no blend close enough (noMatch: expert path)
-  const offeredBlends = () => state.blends || [];
+  // + the earlier proposals of this project (one blend at a time: older cards stay clickable)
+  const offeredBlends = () => [...(state.blends || []),
+    ...(state.proposedBlends || []).filter((p) => !(state.blends || []).some((b) => b.id === p.id))];
   const Store = window.AtelierStore;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms));
@@ -567,9 +569,11 @@
     }
     body.append(h("p", { class: "blends-alt" },
       h("button", { type: "button", class: "link-btn", "data-offer": "", onclick: () => chooseExpert(null) },
-        "Aucun ne me convient — échanger avec un expert")));
+        list.length === 1 ? "Cette proposition ne me convient pas — échanger avec un expert"
+          : "Aucun ne me convient — échanger avec un expert")));
     const fav = list.find((b) => b.id === state.favorite);
-    announce(`${list.length} assemblages proposés : ${list.map((b) => b.name).join(", ")}.${fav ? ` Votre favori : ${fav.name}.` : ""}`);
+    const count = list.length === 1 ? "1 assemblage proposé" : `${list.length} assemblages proposés`;
+    announce(`${count} : ${list.map((b) => b.name).join(", ")}.${fav ? ` Votre favori : ${fav.name}.` : ""}`);
     return wrap.querySelector(".btn");
   }
 
@@ -805,6 +809,7 @@
       progressFields: {
         fromProject: state.fromProject, editReturn: state.editReturn, editTopic: state.editTopic,
         format: state.format, address: state.address, orderNumber: state.orderNumber, noMatch: state.noMatch,
+        proposedBlends: state.proposedBlends, // every blend proposed in this project (one at a time)
       },
       step: state.step,
       created: state.created || undefined,
