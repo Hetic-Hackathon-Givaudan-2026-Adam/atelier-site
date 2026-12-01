@@ -26,6 +26,7 @@
   const form = $("#composer");
   const input = $("#composer-input");
   const sendBtn = form.querySelector(".composer-send");
+  const prepareBrief = document.getElementById("prepare-brief");
   const announcer = $("#announcer");
   const brief = $(".brief");
   const briefToggle = $("#brief-toggle");
@@ -184,11 +185,11 @@
     });
   }
   function stageForStep(step) {
-    if (step === "product" || step === null || step === "import" || step === "import-analysis") return setStage(0);
+    if (step === "product" || step === "product-detail" || step === "body-product" || step === "care-detail" || step === "care-use" || step === "cream-application" || step === null || step === "import" || step === "import-analysis") return setStage(0);
     if (step === "import-review") return setStage(1);
     if (step === "choose-project") return setStage(0);
     if (typeof step === "string" && step.startsWith("from-")) return setStage(1);
-    if (["ambiance", "constraints", "intensity", "business"].includes(step)) return setStage(1);
+    if (["ambiance", "cream-profile", "cream-explore", "constraints", "intensity", "business"].includes(step)) return setStage(1);
     if (step === "edit" || (typeof step === "string" && step.startsWith("edit-"))) return setStage(1);
     if (step === "reveal") return setStage(2);
     if (step === "done") return state.status === "requested" ? setStage(-1, 3) : setStage(-1, 2);
@@ -294,6 +295,7 @@
   function setBusy(on) {
     busy = on;
     sendBtn.disabled = on;
+    prepareBrief.disabled = on || !state?.product;
     thread.setAttribute("aria-busy", String(on));
     if (state) refreshPencils();
   }
@@ -367,8 +369,15 @@
     if (turn.step) state.step = turn.step;
     stageForStep(state.step);
     input.placeholder = turn.placeholder || (state.step === "done" ? "Une question ? Écrivez-nous…" : DEFAULT_PLACEHOLDER);
+    form.hidden = Boolean(turn.entry);
+    setHeaderH();
 
-    const message = turn.simulated && turn.step === "done" ? "Cette action a été simulée." : turn.message;
+    const prompts = {
+      constraints: "Avez-vous des exigences particulières pour cette fragrance ? Dites-moi ce qui compte pour vous, ou indiquez que vous n’en avez pas pour le moment.",
+      intensity: "Préférez-vous une senteur discrète, plus présente ou entre les deux ? Décrivez-moi ce que vous imaginez.",
+      business: "Dans quel pays souhaitez-vous commercialiser votre produit, et quand envisagez-vous son lancement ? Si vous connaissez le volume annuel prévu, vous pouvez aussi me le préciser.",
+    };
+    const message = turn.simulated && turn.step === "done" ? "Cette action a été simulée." : (!turn.sideQuestion && prompts[turn.step]) || turn.message;
     const { el, body } = atelierMsg(message, { withAiNotice: true });
     const simulationLabel = "Mode simulation · Aucun enregistrement ni envoi.";
     if (turn.simulated) {
@@ -386,8 +395,16 @@
     if (turn.projectChoices) focusTarget = renderProjectChoices(body, turn.projectChoices);
     // first turn of a new project: "Décrire mon projet" / "Importer mon brief"
     if (turn.entry && turn.chips) focusTarget = renderEntry(body, turn);
-    else if (turn.chips) focusTarget = renderChoices(body, turn);
-    if (turn.groups) focusTarget = renderGroups(body, turn.groups, turn.selectedGroups);
+    else if (turn.chips || turn.groups) {
+      const suggestions = h("details", { class: "conversation-suggestions" },
+        h("summary", {}, "Besoin d’idées ? Voir des exemples"));
+      const examples = h("div", { class: "conversation-examples" });
+      suggestions.append(examples);
+      body.append(suggestions);
+      if (turn.chips) renderChoices(examples, turn);
+      if (turn.groups) renderGroups(examples, turn.groups, turn.selectedGroups);
+      focusTarget = input;
+    }
     scrollToEl(el);
 
     if (turn.blends) {
@@ -417,7 +434,10 @@
     if (!activeChoices) return;
     activeChoices.querySelectorAll("button").forEach((b) => {
       b.disabled = true;
-      if (chosen.includes(b.dataset.value) || b.getAttribute("aria-pressed") === "true") b.classList.add("is-chosen");
+      if (chosen.includes(b.dataset.value) || b.getAttribute("aria-pressed") === "true") {
+        b.classList.add("is-chosen");
+        if (b.classList.contains("product-choice")) b.setAttribute("aria-pressed", "true");
+      }
     });
     activeChoices.classList.add("is-locked");
     activeChoices = null;
@@ -425,16 +445,23 @@
 
   function renderChoices(body, turn) {
     const multiple = turn.multiple;
+    const productImages = {
+      "Parfum": "parfum", "Soin du corps": "soin", "Bain & douche": "bain",
+      "Maison": "maison", "Linge": "linge", "Autre": "autre",
+      "Crème": "soin", "Lait corporel": "lait", "Huile pour le corps": "huile", "Autre soin": "autre",
+      "Fraise fraîche": "fraise-fraiche", "Fraise façon bonbon": "fraise-bonbon", "Fraise douce et crémeuse": "fraise-creme",
+    };
+    const scentImages = turn.step === "cream-profile" && turn.chips.some((label) => label.startsWith("Fraise "));
+    const illustrated = turn.step === "product" || turn.step === "body-product" || scentImages;
     const wrap = h("div", { class: "choices" });
     const group = h("div", {
-      class: "choice-list", role: "group",
+      class: illustrated ? `choice-list product-choices${turn.step === "body-product" ? " product-choices--care" : ""}${scentImages ? " product-choices--scents" : ""}` : "choice-list", role: "group",
       "aria-label": multiple ? "Choisissez une ou plusieurs réponses" : "Choisissez une réponse",
     });
     // when a question is asked again ("Modifier mon brief"), the current answers are pre-selected
     const selected = turn.selected || [];
     const picked = multiple ? selected.filter((v) => turn.chips.includes(v)) : [];
     const exclusive = ["Je ne sais pas", "Aucune"];
-    let validate = null;
 
     turn.chips.forEach((label) => {
       const current = selected.includes(label);
@@ -444,6 +471,15 @@
         "data-value": label,
         "aria-pressed": multiple ? String(current) : null,
       }, label, !multiple && current ? h("span", { class: "sr-only" }, " (choix actuel)") : null);
+      if (illustrated && productImages[label]) {
+        b.classList.add("product-choice");
+        b.setAttribute("aria-pressed", String(current));
+        b.replaceChildren(
+          h("img", { src: `assets/products/${productImages[label]}-photo.png`, alt: "", width: "1254", height: "1254", loading: "lazy", decoding: "async" }),
+          h("span", { class: "product-choice-label" }, label,
+            h("span", { class: "product-choice-check", "aria-hidden": "true" }, "✓")),
+        );
+      }
       b.addEventListener("click", () => {
         if (busy) return;
         if (!multiple) {
@@ -465,25 +501,16 @@
         b.setAttribute("aria-pressed", String(on));
         if (on) picked.push(label);
         else picked.splice(picked.indexOf(label), 1);
-        validate.disabled = !picked.length;
+        input.value = picked.join(", ");
+        input.focus({ preventScroll: true });
       });
       group.append(b);
     });
     wrap.append(group);
 
     if (multiple) {
-      validate = h("button", { type: "button", class: "btn btn-ink btn-small choice-validate", disabled: !picked.length }, "Valider");
-      validate.addEventListener("click", () => {
-        if (busy || !picked.length) return;
-        lastVia = "chip";
-        const values = picked.slice();
-        lockActive(values);
-        validate.remove();
-        postUser(values.join(", "));
-        runTurn({ type: "chips", values });
-      });
       wrap.append(h("div", { class: "choice-foot" },
-        h("span", { class: "choice-hint" }, "Plusieurs choix possibles"), validate));
+        h("span", { class: "choice-hint" }, "Les exemples remplissent votre réponse. Complétez-la puis envoyez-la avec la flèche.")));
       // returning client: requirements pre-selected from earlier projects
       if (turn.hint) wrap.insertBefore(h("p", { class: "choice-history" }, turn.hint), wrap.lastElementChild);
     }
@@ -497,10 +524,6 @@
     const wrap = h("div", { class: "choices choices--groups" });
     const values = {};
     groups.forEach((g) => { if (g.chips.includes(preset[g.key])) values[g.key] = preset[g.key]; });
-    const validate = h("button", {
-      type: "button", class: "btn btn-ink btn-small choice-validate",
-      disabled: groups.some((x) => !values[x.key]),
-    }, "Valider");
     groupSeq++;
 
     groups.forEach((g) => {
@@ -515,22 +538,14 @@
           if (busy) return;
           list.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
           values[g.key] = label;
-          validate.disabled = groups.some((x) => !values[x.key]);
+          input.value = groups.map((item) => values[item.key]).filter(Boolean).join(" · ");
+          input.focus({ preventScroll: true });
         });
         list.append(b);
       });
       wrap.append(h("div", { class: "choice-group" }, h("p", { class: "choice-legend", id: legendId }, g.label), list));
     });
 
-    validate.addEventListener("click", () => {
-      if (busy || groups.some((x) => !values[x.key])) return;
-      lastVia = "chip";
-      lockActive();
-      validate.remove();
-      postUser(groups.map((g) => values[g.key]).join(" · "));
-      runTurn({ type: "groups", values: { ...values } });
-    });
-    wrap.append(h("div", { class: "choice-foot" }, validate));
     body.append(wrap);
     activeChoices = wrap;
     return wrap.querySelector("button");
@@ -555,7 +570,8 @@
     if (!list.length) {
       const btn = h("button", { type: "button", class: "btn btn-primary btn-small", "data-offer": "", onclick: () => chooseExpert(null) },
         "Transmettre mon brief à un expert");
-      body.append(h("div", { class: "blends-none" }, btn));
+      body.append(h("div", { class: "blends-none" },
+        h("button", { type: "button", class: "btn btn-outline btn-small", "data-offer": "", onclick: editBriefAction }, "Affiner mon besoin"), btn));
       return btn;
     }
 
@@ -594,6 +610,7 @@
   function blendCard(b) {
     const titleId = `blend-${b.id}`;
     const favorite = b.id === state.favorite;
+    const review = window.AtelierProposalReview.describe(state, b);
     const row = (label, text) => h("div", {}, h("dt", {}, label), h("dd", {}, text));
     return h("article", { class: favorite ? "blend blend--favorite" : "blend", "aria-labelledby": titleId },
       h("div", { class: "blend-top" },
@@ -604,13 +621,30 @@
           // already rated "il convient" by this client
           b.liked ? h("span", { class: "blend-match blend-liked" }, "Vous l'aviez apprécié pour ", h("em", {}, b.liked)) : null)),
       h("h3", { class: "blend-title", id: titleId }, b.name),
+      h("p", { class: "blend-reference" }, `Référence : ${b.id}`),
       h("dl", { class: "pyramid" }, row("Tête", b.top), row("Cœur", b.heart), row("Fond", b.base)),
       ...blendTagLines(b),
+      h("div", { class: "blend-review" },
+        h("h4", {}, "Pourquoi cette proposition ?"), h("p", {}, review.reason),
+        h("h4", {}, "À vérifier avec le parfumeur"),
+        h("ul", {}, ...review.checks.map((check) => h("li", {}, check)))),
       h("div", { class: "blend-actions" },
         h("button", { type: "button", class: "btn btn-primary btn-small", "data-offer": "", onclick: () => askSample(b) },
           "Demander un échantillon", h("span", { class: "sr-only" }, ` : ${b.name}`)),
         h("button", { type: "button", class: "btn btn-outline btn-small", "data-offer": "", onclick: () => chooseExpert(b) },
-          "Échanger avec un expert", h("span", { class: "sr-only" }, ` à propos de ${b.name}`))));
+          "Échanger avec un expert", h("span", { class: "sr-only" }, ` à propos de ${b.name}`)),
+        h("button", { type: "button", class: "btn btn-outline btn-small", "data-offer": "", onclick: editBriefAction }, "Affiner mon besoin"),
+        h("button", { type: "button", class: "btn btn-outline btn-small", "data-offer": "", onclick: anotherProposal }, "Voir une autre proposition")));
+  }
+
+  function anotherProposal() {
+    if (busy || state.step === "done") return;
+    lastVia = "chip";
+    lockActive();
+    lockOffers();
+    const text = "Je voudrais une autre proposition.";
+    postUser(text);
+    runTurn({ type: "text", text });
   }
 
   // after the decision (or a brief edit), the offers can no longer be used
@@ -810,6 +844,8 @@
         fromProject: state.fromProject, editReturn: state.editReturn, editTopic: state.editTopic,
         format: state.format, address: state.address, orderNumber: state.orderNumber, noMatch: state.noMatch,
         proposedBlends: state.proposedBlends, // every blend proposed in this project (one at a time)
+        careKind: state.careKind, careUse: state.careUse,
+        pendingNoteSuggestions: state.pendingNoteSuggestions, pendingNoteQuestion: state.pendingNoteQuestion,
       },
       step: state.step,
       created: state.created || undefined,
@@ -908,7 +944,7 @@
     const history = (turn.entryOptions || []).includes("project");
     const wrap = h("div", { class: history ? "entry entry--3" : "entry", role: "group", "aria-label": "Comment souhaitez-vous commencer ?" },
       history ? card("project", "Partir d'un projet existant", "Nous reprenons ses informations, vous changez ce que vous voulez.") : null,
-      card("chat", "Décrire mon projet", "Quelques questions suffisent\u00a0: notre assistant vous propose des assemblages en quelques minutes."),
+      card("chat", "Discuter de mon idée", "Même une idée encore floue : construisons votre projet ensemble."),
       card("import", "Importer mon brief", "Vous avez déjà un brief ? Déposez-le, nous le lisons pour vous."));
     body.append(wrap);
     entry = { wrap, turn, body };
@@ -954,22 +990,19 @@
 
   function chooseEntry(key) {
     if (busy || !entry) return;
+    form.hidden = false;
+    setHeaderH();
     lastVia = "chip";
     const e = lockEntry(key);
     const history = (e.turn.entryOptions || []).includes("project");
     if (key === "project") {
       postUser("Partir d'un projet existant");
       runTurn({ type: "action", action: "choose_project" });
-    } else if (key === "chat" && history) {
+    } else if (key === "chat") {
       // the welcome did not ask the product question: the assistant asks it now
-      postUser("Décrire mon projet");
+      postUser("Discuter de mon idée");
       state.step = "product";
       runTurn({ type: "action", action: "start_chat" });
-    } else if (key === "chat") {
-      // the product chips appear, as in the conversation
-      const firstChip = renderChoices(e.body, e.turn);
-      scrollToEl(e.body);
-      firstChip.focus({ preventScroll: true });
     } else {
       postUser("Importer mon brief");
       openImport("Avec plaisir. Déposez votre brief : nous le lisons pour vous.");
@@ -1299,7 +1332,7 @@
     });
     wrap.append(group);
     if (choices.multiple) {
-      validate = h("button", { type: "button", class: "btn btn-ink btn-small", disabled: !picked.length, onclick: () => saveField(key, picked.slice()) }, "Valider");
+      validate = h("button", { type: "button", class: "btn btn-ink btn-small", disabled: !picked.length, onclick: () => saveField(key, picked.slice()) }, "Enregistrer les choix");
       wrap.append(h("div", { class: "review-editor-foot" }, validate, cancel));
     } else if (cancel) wrap.append(h("div", { class: "review-editor-foot" }, cancel));
     return wrap;
@@ -1418,7 +1451,7 @@
     lockActive();
     postUser(text);
     // A completed live project can receive messages for the sales team.
-    if (state.step === "done" && !simulatedEnd) {
+    if (state.step === "done" && !simulatedEnd && !window.AtelierFreeQuestions?.isQuestion(text)) {
       answerAfterEnd(text);
       return;
     }
@@ -1446,6 +1479,34 @@
   }
 
   /* ---------------- start / restart ---------------- */
+  prepareBrief.addEventListener("click", () => {
+    if (busy || !state.product) return;
+    const labels = {product:"Produit", careUse:"Usage du soin", target:"Cible", notes:"Senteurs souhaitées", ambiance:"Ambiance",
+      constraints:"Exigences", intensity:"Intensité", market:"Marché", volume:"Volume annuel", launch:"Lancement"};
+    const {el, body} = atelierMsg("Voici votre brief avec les informations déjà partagées. Vous pouvez le corriger ; les autres points restent à préciser.");
+    const card = h("div", {class:"summary brief-draft"});
+    const inputs = {};
+    for (const [key,label] of Object.entries(labels)) {
+      const field = h("input", {class:"summary-input", type:"text", value:fieldValue(key) || "", placeholder:"À préciser"});
+      inputs[key] = field;
+      card.append(h("label", {class:"brief-draft-field"}, h("span", {}, label), field));
+    }
+    const download = h("button", {type:"button", class:"btn btn-ink btn-small"}, "Télécharger mon brief");
+    download.addEventListener("click", () => {
+      const text = "BRIEF DE PROJET — GIVAUDAN ATELIER\n\n" + Object.entries(labels)
+        .map(([key,label]) => `${label} : ${inputs[key].value.trim() || "À préciser"}`).join("\n");
+      const url = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+      const link = h("a", {href:url, download:"mon-brief-atelier.txt"});
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    const resume = h("button", {type:"button", class:"btn btn-outline btn-small", onclick:()=>{el.remove(); input.focus();}}, "Reprendre la discussion");
+    card.append(h("p", {class:"review-hint"}, "Brouillon téléchargeable, sans envoi à un commercial. Les corrections ci-dessus concernent ce document."),
+      h("div", {class:"summary-actions"}, download, resume));
+    body.append(card);
+    scrollToEl(el);
+  });
+
   function start() {
     runId++;
     setBusy(false);
@@ -1462,6 +1523,7 @@
     input.disabled = false;
     input.value = "";
     state = freshState();
+    form.hidden = true;
     refreshPencils();
 
     if (resumeId) {
@@ -1480,13 +1542,19 @@
       transcript = project.conversation || [];
       stageForStep(state.step);
       if (project.lastTurn && state.step !== "import") {
-        const log = h("details", { class: "msg" }, h("summary", {}, "Historique de la conversation"));
-        transcript.forEach(({ input, reply }) => {
-          const label = input.text || (Array.isArray(input.values) ? input.values.join(", ") : Object.values(input.values || {}).filter(Boolean).join(", "));
-          if (label) log.append(h("p", {}, label));
-          log.append(h("p", {}, plain(reply)));
+        transcript.forEach(({ input: previousInput, reply }, index) => {
+          const item = previousInput || {};
+          const actions = {
+            start_chat: "Discuter de mon idée", edit_brief: "Modifier mon brief",
+            choose_project: "Partir d’un projet existant", sample: "Demander un échantillon",
+            expert: "Échanger avec un expert",
+          };
+          const label = item.text || (Array.isArray(item.values) ? item.values.join(", ")
+            : Object.values(item.values || {}).filter(Boolean).join(", ")) || actions[item.action];
+          if (label) thread.append(h("div", { class: "msg msg--user" }, h("p", { class: "msg-bubble" }, label)));
+          // The last response is rendered below with its current interactive controls.
+          if (reply && (index < transcript.length - 1 || reply !== project.lastTurn.message)) atelierMsg(reply);
         });
-        thread.append(log);
         renderTurn(project.lastTurn, runId).catch(AtelierData.report);
       } else if (state.step === "import") {
         state.step = null;

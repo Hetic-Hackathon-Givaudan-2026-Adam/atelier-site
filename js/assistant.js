@@ -574,10 +574,34 @@
   }
 
   async function getAssistantTurn(projectState, userInput, simulation = false) {
+    const step = projectState?.step;
+    const text = (userInput?.text || "").trim();
+    const questionTurn = await window.AtelierFreeQuestions?.turn(projectState || {}, userInput);
+    if (questionTurn) return questionTurn;
+    const noteChoice = window.AtelierNoteSuggestions?.turn(projectState || {}, userInput);
+    if (noteChoice) return noteChoice;
+    const creamTurn = window.AtelierCreamFlow?.turn(projectState || {}, userInput);
+    if (creamTurn) return creamTurn;
+    const other = userInput?.type === "chips" && userInput.values?.[0] === "Autre";
+    if ((step === "product" && (other || /^autre[.!?]?$/i.test(text))) ||
+        (step === "product-detail" && (!text || /^autre[.!?]?$/i.test(text)))) {
+      return {
+        message: "Quel produit souhaitez-vous parfumer ? Décrivez-le avec vos propres mots.",
+        placeholder: "Ex. : Un shampoing, un déodorant ou un produit d’entretien.",
+        step: "product-detail", chips: null, multiple: false, projectUpdates: {},
+      };
+    }
+    if (step === "product-detail" && userInput?.type === "text" && text) {
+      const updates = { product: text };
+      return ask("ambiance", { ...projectState, ...updates }, { projectUpdates: updates });
+    }
     let turn;
     if (!simulation) {
       try {
-        turn = await AtelierAPI.chat(projectState, userInput);
+        const apiInput = step === "product" && userInput?.type === "chips"
+          ? { ...userInput, values: userInput.values.map((value) => value === "Parfum" ? "Parfum fin" : value) }
+          : userInput;
+        turn = await AtelierAPI.chat(projectState, apiInput);
       } catch (error) {
         if (!error.unavailable) throw error;
         simulation = true;
@@ -588,6 +612,17 @@
       turn = { ...await simulatedTurn(projectState, userInput), simulated: true };
     }
 
+    if (turn.step === "product") {
+      turn.chips = SC.steps.product.chips.slice();
+      if (turn.entry) {
+        const hello = projectState?.firstName ? `Bonjour ${projectState.firstName}.` : "Bonjour.";
+        turn.message = `${hello} Quelle idée souhaitez-vous explorer aujourd’hui ? Vous pouvez décrire votre projet ou me poser une question.`;
+        turn.placeholder = "Décrivez votre idée ou posez votre question…";
+      } else if (userInput?.action === "start_chat") {
+        turn.message = "Que souhaitez-vous créer ? Racontez-moi votre idée avec vos propres mots, même si elle est encore floue.";
+        turn.placeholder = "Décrivez votre idée ou posez votre question…";
+      }
+    }
     if (turn.step === "constraints") {
       const own = profileConstraints();
       const usual = own ?? (simulation && projectState?.existingClient ? inferredConstraints() : null);
@@ -599,7 +634,8 @@
         } else delete turn.hint;
       }
     }
-    return turn;
+    const reviewed = window.AtelierProposalReview?.filterTurn({ ...projectState, ...turn.projectUpdates }, turn) || turn;
+    return window.AtelierNoteSuggestions?.decorate(projectState || {}, userInput, reviewed) || reviewed;
   }
 
   /* answer lists of one brief field, for the review card of an imported brief

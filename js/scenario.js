@@ -10,7 +10,7 @@ window.AtelierScenario = (() => {
     steps: {
       product: {
         message: (s) => `Bonjour ${s.firstName}. Parlons de votre projet. Quel produit souhaitez-vous parfumer ?`,
-        chips: ["Parfum fin", "Soin du corps", "Bain & douche", "Maison", "Bougie", "Linge", "Autre"],
+        chips: ["Parfum", "Soin du corps", "Bain & douche", "Maison", "Linge", "Autre"],
         multiple: false,
         placeholder: "Ex. : Un gel douche pour une nouvelle gamme destinée aux sportifs.",
       },
@@ -64,6 +64,7 @@ window.AtelierScenario = (() => {
 
     /* product chips → label shown on the project card */
     productChips: {
+      "Parfum": "Parfum fin",
       "Parfum fin": "Parfum fin",
       "Soin du corps": "Soin du corps",
       "Bain & douche": "Bain & douche",

@@ -18,7 +18,7 @@
   /* ---------------- Personalisation ---------------- */
   document.querySelectorAll("[data-first-name]").forEach((el) => { el.textContent = session.firstName; });
 
-  const mode = AtelierStore.projects().length ? "client" : "new";
+  const mode = AtelierStore.projects().length || AtelierStore.deletedProjects().length ? "client" : "new";
   document.querySelectorAll("[data-mode]").forEach((element) => {
     element.hidden = element.dataset.mode !== mode;
   });
@@ -51,10 +51,10 @@
 
   function projectCard(p) {
     const li = el("li", p.sample ? "project" : "project project--new");
-    li.dataset.state = p.status === "done" ? "done" : "active";
+    li.dataset.state = p.deletedAt ? "trash" : p.status === "done" ? "done" : "active";
     li.dataset.projectId = p.id;
 
-    const [badgeClass, badgeText] = BADGES[p.status] || ["badge--draft", "Brouillon"];
+    const [badgeClass, badgeText] = p.deletedAt ? ["badge--draft", "Dans la corbeille"] : BADGES[p.status] || ["badge--draft", "Brouillon"];
     const top = el("div", "project-top");
     const product = el("span", "project-product", p.product || "Projet");
     if (p.source && p.source.type === "import") product.append(el("span", "project-source", "Brief importé"));
@@ -109,7 +109,32 @@
     const arrow = el("span", null, "→");
     arrow.setAttribute("aria-hidden", "true");
     action.append(arrow);
-    foot.append(action);
+    if (p.deletedAt) {
+      const restore = el("button", "project-restore", "Restaurer");
+      restore.type = "button";
+      restore.setAttribute("aria-label", `Restaurer le projet ${p.name}`);
+      restore.addEventListener("click", async () => {
+        restore.disabled = true;
+        try {
+          await Store.restoreProject(p.id);
+          refreshProjects();
+          feedback.textContent = `Le projet « ${p.name} » a été restauré.`;
+          chips.find((chip) => chip.dataset.filter === "trash")?.focus();
+        } catch {
+          feedback.textContent = "Impossible de restaurer le projet. Rechargez la page et réessayez.";
+          restore.disabled = false;
+        }
+      });
+      foot.append(restore);
+    } else {
+      const actions = el("div", "project-card-actions");
+      const remove = el("button", "project-delete", "Supprimer");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Supprimer le projet ${p.name}`);
+      remove.addEventListener("click", () => confirmDelete(p));
+      actions.append(action, remove);
+      foot.append(actions);
+    }
     li.append(foot);
     return li;
   }
@@ -123,7 +148,7 @@
 
   function renderLists() {
     projectList.textContent = "";
-    Store.listProjects().forEach((p) => {
+    [...Store.listProjects(), ...Store.deletedProjects()].forEach((p) => {
       const card = projectCard(p);
       if (card.dataset.state !== currentFilter) card.classList.add("is-gone", "is-filtered-out");
       projectList.append(card);
@@ -159,7 +184,7 @@
       });
     }, FADE);
     const n = projects.filter((p) => p.dataset.state === state).length;
-    status.textContent = `${n} projet${n > 1 ? "s" : ""} ${state === "active" ? "en cours" : n > 1 ? "terminés" : "terminé"}`;
+    status.textContent = `${n} projet${n > 1 ? "s" : ""} ${state === "trash" ? "dans la corbeille" : state === "active" ? "en cours" : n > 1 ? "terminés" : "terminé"}`;
   }
 
   // counts include the projects created in the prototype
@@ -173,6 +198,47 @@
   updateCounts();
 
   chips.forEach((chip) => chip.addEventListener("click", () => applyFilter(chip.dataset.filter)));
+
+  const feedback = document.getElementById("projects-feedback");
+  const deleteDialog = document.getElementById("delete-project-dialog");
+  const deleteTitle = document.getElementById("delete-project-name");
+  const deleteError = document.getElementById("delete-project-error");
+  const deleteConfirm = document.getElementById("delete-project-confirm");
+  const deleteCancel = document.getElementById("delete-project-cancel");
+  let deleting = false;
+  let selectedProject = null;
+
+  function refreshProjects() {
+    renderLists();
+    updateCounts();
+    applyFilter(currentFilter);
+  }
+  function confirmDelete(project) {
+    selectedProject = project;
+    deleteTitle.textContent = project.name;
+    deleteError.textContent = "";
+    deleteDialog.showModal();
+    deleteCancel.focus();
+  }
+  deleteCancel.addEventListener("click", () => { if (!deleting) deleteDialog.close(); });
+  deleteDialog.addEventListener("cancel", (event) => { if (deleting) event.preventDefault(); });
+  deleteConfirm.addEventListener("click", async () => {
+    if (deleting || !selectedProject) return;
+    deleting = true;
+    deleteConfirm.disabled = deleteCancel.disabled = true;
+    try {
+      await Store.deleteProject(selectedProject.id);
+      deleteDialog.close();
+      refreshProjects();
+      feedback.textContent = `Le projet « ${selectedProject.name} » a été placé dans la corbeille. Vous pouvez le restaurer.`;
+      chips.find((chip) => chip.dataset.filter === currentFilter)?.focus();
+    } catch {
+      deleteError.textContent = "Impossible de supprimer le projet. Rechargez la page et réessayez.";
+    } finally {
+      deleting = false;
+      deleteConfirm.disabled = deleteCancel.disabled = false;
+    }
+  });
 
   /* ---------------- Toast ---------------- */
   // dedicated contact card: js/contact.js ("Contacter" → /messages, appointment slots)

@@ -49,6 +49,12 @@ window.AtelierAPI = (() => {
     }),
   }, config.chatTimeoutMs);
 
+  api.question = async (projectState, question) => request("/atelier/question", {
+    method: "POST",
+    headers: { ...await token(), "Content-Type": "application/json" },
+    body: JSON.stringify({ projectState, question }),
+  }, 20000);
+
   // The API's /atelier/projects/save relays to the Supabase RPC
   // public.atelier_save_project with the client's own token. When the API is
   // unavailable (and only then), the same RPC is called directly, with the

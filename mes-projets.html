@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/account.css" />
+  <link rel="stylesheet" href="css/account.css?v=20261201-project-trash" />
   <script src="js/clock.js"></script>
   <script src="js/messages-store.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
@@ -53,9 +53,11 @@
             <div class="chips" role="group" aria-label="Filtrer les projets">
               <button type="button" class="chip is-active" data-filter="active" aria-pressed="true">En cours <span class="chip-count">3</span></button>
               <button type="button" class="chip" data-filter="done" aria-pressed="false">Terminés <span class="chip-count">1</span></button>
+              <button type="button" class="chip" data-filter="trash" aria-pressed="false">Corbeille <span class="chip-count">0</span></button>
             </div>
           </div>
           <p class="sr-only" id="projects-status" aria-live="polite"></p>
+          <p class="projects-feedback" id="projects-feedback" role="status" aria-live="polite"></p>
 
           <ul class="project-list" role="list">
             <!-- Projets Supabase -->
@@ -125,19 +127,26 @@
     </div>
   </main>
 
-  <footer class="site-footer">
-    <p><span class="footer-brand">Givaudan Atelier</span> — Prototype hackathon HETIC × Givaudan 2026</p>
-  </footer>
 
+  <dialog class="project-delete-dialog" id="delete-project-dialog" aria-labelledby="delete-project-title" aria-describedby="delete-project-description">
+    <h2 id="delete-project-title">Supprimer ce projet ?</h2>
+    <p id="delete-project-name"></p>
+    <p id="delete-project-description">Ce projet sera déplacé dans la corbeille. Vous pourrez le restaurer. Cela n’annule aucune commande ni demande d’échantillon.</p>
+    <p class="project-delete-error" id="delete-project-error" role="alert"></p>
+    <div class="project-dialog-actions">
+      <button type="button" class="btn btn-outline btn-small" id="delete-project-cancel">Annuler</button>
+      <button type="button" class="btn btn-ink btn-small" id="delete-project-confirm">Mettre à la corbeille</button>
+    </div>
+  </dialog>
   <script src="js/page-loading.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/samples.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/store.js"></script>
+  <script src="js/data.js?v=20261201-project-trash"></script>
+  <script src="js/store.js?v=20261201-project-trash"></script>
   <script src="js/orders.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/projets.js"></script>
+  <script src="js/projets.js?v=20261201-project-trash"></script>
   <script src="js/contact.js"></script>
 </body>
 </html>

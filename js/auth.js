@@ -19,6 +19,7 @@
   };
   let current = null;
   let switching = null;
+  let viewRevision = 0;
 
   /* ---------------- Header: solid once the page scrolls ---------------- */
   const header = document.querySelector(".site-header");
@@ -36,8 +37,13 @@
     const from = current ? views[current] : null;
     const to = views[name];
     current = name;
+    viewRevision++;
     document.title = TITLES[name];
     clearTimeout(switching);
+    document.querySelectorAll(".auth-form-error").forEach(error => {
+      error.hidden = true;
+      error.textContent = "";
+    });
 
     const enter = () => {
       Object.values(views).forEach((v) => {
@@ -136,12 +142,9 @@
     if (input.type === "email" && !EMAIL_RE.test(v)) {
       return "Veuillez saisir une adresse email valide, par exemple prenom.nom@entreprise.com.";
     }
-    if (
-      input.name === "password" &&
-      mode === "signup" &&
-      input.value.length < 8
-    ) {
-      return "Votre mot de passe doit contenir au moins 8 caractères.";
+    if (input.name === "password" && mode === "signup") {
+      const missing = window.AtelierPasswordPolicy.missing(input.value);
+      if (missing.length) return `Votre mot de passe doit contenir : ${missing.join(", ")}.`;
     }
     return "";
   }
@@ -167,10 +170,24 @@
   }
 
   function setupForm(form, mode) {
+    const formError = document.createElement("p");
+    formError.className = "auth-form-error";
+    formError.setAttribute("role", "alert");
+    formError.tabIndex = -1;
+    formError.hidden = true;
+    form.querySelector('[type="submit"]').before(formError);
     const inputs = Array.from(
       form.querySelectorAll("input[required], select[required]"),
     );
     let submitted = false;
+    let revision = 0;
+    function clearFormError() {
+      revision++;
+      formError.hidden = true;
+      formError.textContent = "";
+    }
+    form.addEventListener("input", clearFormError);
+    form.addEventListener("change", clearFormError);
 
     // after a first attempt, errors update as the user types
     inputs.forEach((input) => {
@@ -190,6 +207,8 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      formError.hidden = true;
+      formError.textContent = "";
 
       submitted = true;
       let firstInvalid = null;
@@ -202,6 +221,9 @@
         firstInvalid.focus();
         return;
       }
+
+      const submittedRevision = revision;
+      const submittedView = viewRevision;
 
       const button = form.querySelector('[type="submit"]');
 
@@ -313,9 +335,11 @@
           reduced ? 1200 : 2000,
         );
       } catch (error) {
-        console.error("Erreur Supabase :", error.message);
-
-        alert("Impossible de poursuivre : " + error.message);
+        if (revision !== submittedRevision || viewRevision !== submittedView || current !== mode) return;
+        console.error("Échec de l’authentification", error.code || error.name || "unknown");
+        formError.textContent = window.AtelierAuthErrors.message(error);
+        formError.hidden = false;
+        formError.focus();
       } finally {
         button.disabled = false;
         button.classList.remove("is-loading");

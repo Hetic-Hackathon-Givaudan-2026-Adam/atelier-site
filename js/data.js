@@ -81,6 +81,13 @@ window.AtelierData = (() => {
     return row;
   }
 
+  async function trashProject(id, deleted) {
+    if (AtelierSession.get()?.role !== "client") throw new Error("Compte client requis.");
+    const previous = projects.find((p) => p.id === id);
+    if (!previous) throw new Error("Projet introuvable. Rechargez la page.");
+    return saveProject({ ...previous, deletedAt: deleted ? new Date().toISOString() : null });
+  }
+
   async function markRead(projectId) {
     const { id } = AtelierSession.get();
     const pending = messages.filter((m) => !m.read_at && m.sender_id !== id && (!projectId || m.project_id === projectId));
@@ -104,7 +111,10 @@ window.AtelierData = (() => {
     get ready() { return loading ||= load().catch((error) => { report(error); return false; }); },
     load, report, saveProject, send, markRead, value, savePreference,
     preference: (key, fallback = []) => structuredClone(preferences[key] ?? fallback),
-    projects: () => projects,
+    projects: () => projects.filter((p) => !p.deletedAt),
+    deletedProjects: () => projects.filter((p) => p.deletedAt),
+    deleteProject: (id) => trashProject(id, true),
+    restoreProject: (id) => trashProject(id, false),
     messages: () => messages,
   };
 })();

@@ -208,6 +208,23 @@
   border-top: 1px solid var(--hairline);
 }
 .project-date { font-size: 0.82rem; color: var(--muted); }
+.project-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.project-delete, .project-restore { border: 0; background: none; padding: 6px 0; font: inherit; font-size: .8rem; cursor: pointer; }
+.project-delete { color: #983848; }
+.project-restore { color: var(--accent); }
+.project-delete:hover, .project-restore:hover { text-decoration: underline; text-underline-offset: 4px; }
+.project-delete:focus-visible, .project-restore:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.project-restore:disabled { opacity: .5; cursor: wait; }
+.projects-feedback { font-size: .9rem; color: var(--ink-soft); }
+.projects-feedback:empty { display: none; }
+.project-delete-dialog { width: min(460px, calc(100vw - 32px)); padding: clamp(24px, 4vw, 36px); border: 1px solid var(--hairline); border-radius: 20px; color: var(--ink); background: var(--page); box-shadow: 0 20px 70px #0002; }
+.project-delete-dialog::backdrop { background: #14141466; }
+.project-delete-dialog h2 { margin: 0 0 16px; font-family: var(--font-display); font-size: 1.8rem; font-weight: 400; }
+#delete-project-name { font-weight: 500; overflow-wrap: anywhere; }
+#delete-project-description { color: var(--muted); font-size: .95rem; line-height: 1.5; }
+.project-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.project-delete-error { color: #983848; font-size: .9rem; }
+.project-delete-error:empty { display: none; }
 .project-action,
 .side-link {
   font-size: 0.88rem;
