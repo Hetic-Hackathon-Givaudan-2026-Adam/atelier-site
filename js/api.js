@@ -6,7 +6,10 @@ window.AtelierAPI = (() => {
     let response;
     try {
       response = await fetch(config.apiUrl + path, {
-        ...options, signal: AbortSignal.timeout(timeout),
+        ...options,
+        // ngrok (free plan) shows a warning page to browsers unless this header is sent
+        headers: { "ngrok-skip-browser-warning": "true", ...(options?.headers || {}) },
+        signal: AbortSignal.timeout(timeout),
       });
     } catch (error) {
       if (!(error instanceof TypeError) && error.name !== "TimeoutError") throw error;
