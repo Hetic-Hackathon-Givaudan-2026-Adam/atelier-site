@@ -18,7 +18,8 @@
   /* ---------------- Personalisation ---------------- */
   document.querySelectorAll("[data-first-name]").forEach((el) => { el.textContent = session.firstName; });
 
-  const mode = AtelierStore.projects().length ? "client" : "new";
+  // only committed projects are listed here (conversations stay in Créer un projet)
+  const mode = AtelierStore.validatedProjects().length ? "client" : "new";
   document.querySelectorAll("[data-mode]").forEach((element) => {
     element.hidden = element.dataset.mode !== mode;
   });
@@ -123,7 +124,7 @@
 
   function renderLists() {
     projectList.textContent = "";
-    Store.listProjects().forEach((p) => {
+    Store.validatedProjects().forEach((p) => {
       const card = projectCard(p);
       if (card.dataset.state !== currentFilter) card.classList.add("is-gone", "is-filtered-out");
       projectList.append(card);

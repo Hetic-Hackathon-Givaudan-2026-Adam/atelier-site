@@ -195,13 +195,13 @@ window.AtelierOrders = (() => {
     return `GA-2026-${String(Math.max(NUMBER_BASE, ...used) + 1).padStart(4, "0")}`;
   }
 
-  function add(order) {
+  async function add(order) {
     const number = order.number || nextNumber();
     const o = normalize({ ...order, number, id: order.id || number });
     delete o.sample;
     const stored = load().filter((x) => (x.id || x.number) !== o.id);
     stored.unshift(o);
-    save(stored);
+    await save(stored);
     return o;
   }
 

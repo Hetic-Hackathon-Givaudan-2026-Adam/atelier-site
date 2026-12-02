@@ -72,6 +72,25 @@ window.AtelierData = (() => {
     return saved;
   }
 
+  // « Créer un projet » history (⋯ menu). Renaming saves the same project with a new name.
+  async function renameProject(id, name) {
+    const current = projects.find((p) => p.id === id);
+    if (!current) throw new Error("Conversation introuvable.");
+    return saveProject({ ...current, name });
+  }
+
+  // Only a conversation in progress, owned by the client (supabase/09_delete_conversation.sql).
+  async function deleteConversation(id) {
+    const { error } = await supabaseClient.rpc("atelier_delete_conversation", { project: id });
+    if (error) {
+      const missing = error.code === "PGRST202" || error.code === "42883";
+      throw new Error(missing
+        ? "La suppression n'est pas encore activée : appliquez supabase/09_delete_conversation.sql."
+        : "Impossible de supprimer cette conversation.", { cause: error });
+    }
+    projects = projects.filter((p) => p.id !== id);
+  }
+
   async function send(projectId, content) {
     const { id, role } = AtelierSession.get();
     const row = value(await supabaseClient.from("project_messages").insert({
@@ -102,7 +121,7 @@ window.AtelierData = (() => {
 
   return {
     get ready() { return loading ||= load().catch((error) => { report(error); return false; }); },
-    load, report, saveProject, send, markRead, value, savePreference,
+    load, report, saveProject, renameProject, deleteConversation, send, markRead, value, savePreference,
     preference: (key, fallback = []) => structuredClone(preferences[key] ?? fallback),
     projects: () => projects,
     messages: () => messages,

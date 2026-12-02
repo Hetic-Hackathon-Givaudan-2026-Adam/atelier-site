@@ -101,7 +101,12 @@
       row("Intensité", b.intensity),
       row("Marché", b.market),
       row("Volume annuel", b.volume),
-      row("Lancement", b.launch)));
+      row("Lancement", b.launch),
+      // collected by the assistant (step 1 usage, steps 3-4 commercial brief); absent on older projects
+      b.usage ? row("Usage et contexte", b.usage) : null,
+      b.positioning ? row("Positionnement", b.positioning) : null,
+      b.channel ? row("Canal de vente", b.channel) : null,
+      b.budget ? row("Budget indicatif", b.budget) : null));
 
   /* ---------------- blends ---------------- */
   // tags + "À confirmer par nos experts : …" on its own muted line (never the technical name)

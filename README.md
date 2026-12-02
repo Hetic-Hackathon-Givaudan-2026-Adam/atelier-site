@@ -26,6 +26,7 @@ Depuis le dossier `atelier-site`, renseigner la configuration publique et démar
 export SUPABASE_URL='https://votre-projet.supabase.co'
 export SUPABASE_ANON_KEY='votre-clé-publique'
 export ATELIER_API_URL='http://127.0.0.1:8001'
+export ATELIER_CHAT_URL='http://127.0.0.1:8000'
 python3 server.py
 ```
 
@@ -35,10 +36,19 @@ et les migrations sont nécessaires aux espaces authentifiés.
 
 ## Connexion à l’IA locale
 
-La conversation appelle FastAPI en priorité. Si l’API est injoignable, dépasse le délai ou
-signale qu’Ollama a échoué, le moteur du navigateur prend le relais après vérification de la
-session Supabase. Chaque réponse concernée porte la mention « Mode simulation ».
-La conversation se poursuit en simulation jusqu’à « Recommencer » ou au rechargement de la page.
+La conversation « Créer un projet » appelle le moteur **givaudan-ai-challenge** (`ATELIER_CHAT_URL`,
+port 8000 par défaut, `POST /atelier/chat`). Le client décrit son projet librement et peut
+corriger le brief dans le chat. Le site conserve le brief courant et attend sa validation avant
+d’afficher les fragrances. Pendant une réponse, « Arrêter » interrompt l’attente et l’envoi
+d’une correction rend le tour en cours caduc. Le choix d’une fragrance ouvre un récapitulatif
+d’échantillon à confirmer avec une adresse de livraison. Sauvegarde, import de brief et
+suppression de compte restent sur `ATELIER_API_URL` (ou Supabase en direct si elle est absente).
+
+La conversation appelle FastAPI en priorité. Avant l’établissement d’un brief IA, si l’API est
+injoignable, dépasse le délai ou signale qu’Ollama a échoué, le moteur du navigateur peut prendre
+le relais après vérification de la session Supabase. Chaque réponse concernée porte la mention
+« Mode simulation ». Une conversation avec un brief IA affiche une erreur réessayable si le service
+devient indisponible.
 Les tours simulés restent en mémoire et ne créent aucun projet, message ou envoi.
 Les erreurs d’authentification, de droits et de persistance restent visibles.
 L’import de document reste traité par l’API selon sa configuration Ollama.

@@ -74,7 +74,8 @@
 
   /* "Gel douche" + "Énergie" → "Gel douche Énergie" */
   function projectName(s) {
-    const product = s.product || SC.defaults.product;
+    // no product yet: « Projet Poudré », never a made-up « Gel douche »
+    const product = s.product || "Projet";
     const main = (s.ambiance || []).find((a) => a !== "Je ne sais pas");
     return `${product === "Autre produit" ? "Projet" : product} ${main || "Signature"}`;
   }
@@ -573,19 +574,35 @@
     return turn;
   }
 
-  async function getAssistantTurn(projectState, userInput, simulation = false) {
+  async function getAssistantTurn(projectState, userInput, simulation = false, signal) {
     let turn;
+    const confirming = userInput?.action === "confirm_brief"
+      || /^(oui|je confirme(?: ce brief)?)[.! ]*$/i.test(userInput?.text?.trim() || "");
+    if (confirming && projectState.simulatedReview) {
+      return { ...projectState.simulatedReview, simulated: true,
+        projectUpdates: { ...projectState.simulatedReview.projectUpdates, simulatedReview: null, simulatedOffers: true } };
+    }
+    if (projectState.simulatedOffers && ["sample", "expert"].includes(userInput?.action)) simulation = true;
     if (!simulation) {
       try {
-        turn = await AtelierAPI.chat(projectState, userInput);
+        turn = await AtelierAPI.chat(projectState, userInput, signal);
       } catch (error) {
-        if (!error.unavailable) throw error;
+        if (signal?.aborted || !error.unavailable || projectState.aiBrief) throw error;
         simulation = true;
       }
     }
     if (simulation) {
       await AtelierAPI.verifySession();
-      turn = { ...await simulatedTurn(projectState, userInput), simulated: true };
+      signal?.throwIfAborted();
+      const draft = projectState.simulatedReview ? { ...projectState, step: "reveal" } : projectState;
+      turn = { ...await simulatedTurn(draft, userInput), simulated: true };
+      if (turn.blends?.length && turn.step === "reveal" && !turn.resume) {
+        return { message: "Voici le brief de la simulation. Est-ce bien ce que vous souhaitez ?",
+          step: "brief-review", recap: true, confirmBrief: true, invalidateOffers: true, simulated: true,
+          projectUpdates: { ...turn.projectUpdates, blends: [], proposedBlends: [], simulatedReview: turn } };
+      }
+    } else if (turn.blends) {
+      turn.projectUpdates = { ...turn.projectUpdates, simulatedOffers: false, simulatedReview: null };
     }
 
     if (turn.step === "constraints") {

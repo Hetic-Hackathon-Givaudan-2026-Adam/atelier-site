@@ -2,17 +2,19 @@ window.AtelierAPI = (() => {
   const config = window.AtelierConfig;
   const api = { status: "unknown" };
 
-  async function request(path, options, timeout) {
+  async function request(path, options, timeout, base = config.apiUrl) {
     let response;
+    const deadline = AbortSignal.timeout(timeout);
+    const signal = options?.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
     try {
-      response = await fetch(config.apiUrl + path, {
+      response = await fetch(base + path, {
         ...options,
         // ngrok (free plan) shows a warning page to browsers unless this header is sent
         headers: { "ngrok-skip-browser-warning": "true", ...(options?.headers || {}) },
-        signal: AbortSignal.timeout(timeout),
+        signal,
       });
     } catch (error) {
-      if (!(error instanceof TypeError) && error.name !== "TimeoutError") throw error;
+      if (options?.signal?.aborted || (!(error instanceof TypeError) && error.name !== "TimeoutError")) throw error;
       throw Object.assign(new Error("L’API Atelier ne répond pas.", { cause: error }), { unavailable: true });
     }
     if (!response.ok) {
@@ -40,14 +42,16 @@ window.AtelierAPI = (() => {
     return { Authorization: `Bearer ${data.session.access_token}` };
   }
 
-  api.chat = async (projectState, userInput) => request("/atelier/chat", {
+  // The conversation engine is local and needs no account token (it stores nothing).
+  api.chat = async (projectState, userInput, signal) => request("/atelier/chat", {
     method: "POST",
-    headers: { ...await token(), "Content-Type": "application/json" },
+    signal,
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       projectState, userInput,
       context: { rejectedBlends: AtelierStore.rejectedBlends() },
     }),
-  }, config.chatTimeoutMs);
+  }, config.chatTimeoutMs, config.chatUrl);
 
   // The API's /atelier/projects/save relays to the Supabase RPC
   // public.atelier_save_project with the client's own token. When the API is
@@ -98,7 +102,8 @@ window.AtelierAPI = (() => {
     api.status = "unknown";
     paint();
     try {
-      const health = await request("/health", {}, config.healthTimeoutMs);
+      // the pill shows the state of the AI that runs the conversation
+      const health = await request("/health", {}, config.healthTimeoutMs, config.chatUrl);
       api.status = !health.ollama.chat_model_installed ? "unavailable"
         : health.catalog_available && health.ollama.embed_model_installed && health.search !== "lexical"
           ? "connected" : "incomplete";

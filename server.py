@@ -27,6 +27,10 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        # local dev server: scripts and styles are re-checked on every load, so a change
+        # shows up without a hard refresh (the browser still reuses them when unchanged)
+        if urlsplit(self.path).path.endswith((".js", ".css", ".html")) or "." not in urlsplit(self.path).path.rsplit("/", 1)[-1]:
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def do_GET(self):
@@ -46,6 +50,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "supabaseUrl": os.getenv("SUPABASE_URL", ""),
                 "supabaseKey": key,
                 "apiUrl": os.getenv("ATELIER_API_URL", "http://127.0.0.1:8001"),
+                "chatUrl": os.getenv("ATELIER_CHAT_URL", "http://127.0.0.1:8000"),
             }) + ";").encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript; charset=utf-8")

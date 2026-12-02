@@ -32,10 +32,20 @@ window.AtelierStore = (() => {
     return { tags, toConfirm };
   }
 
+  /* Client view: a conversation becomes a project in « Mes projets » once the client
+     commits (sample requested, brief sent to an expert, and what follows). Until then
+     it stays in the conversation history of « Créer un projet ». The sales space
+     still sees every project (listProjects). */
+  const IN_PROGRESS = ["draft", "proposed"];
+  const isConversation = (p) => IN_PROGRESS.includes(p.status || "draft");
+
   return {
     findBlend, splitBlendTags,
     projects: () => AtelierData.projects(),
     listProjects: () => AtelierData.projects(),
+    validatedProjects: () => AtelierData.projects().filter((p) => !isConversation(p)),
+    conversations: () => AtelierData.projects().filter(isConversation),
+    isConversation,
     find: (id) => AtelierData.projects().find((p) => p.id === id) || null,
     saveProject: (project) => AtelierData.saveProject(project),
     usualConstraints: () => AtelierData.preference("usualConstraints", null),
