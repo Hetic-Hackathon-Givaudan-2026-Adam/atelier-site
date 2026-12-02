@@ -68,24 +68,81 @@
     return root;
   }
 
-  function hide(onStart) {
+  /* ---------------- screen 1 · the creation domain ---------------- */
+  const DOMAINS = [
+    { key: "fine", label: "Parfumerie fine", en: "Fine Fragrance", img: "fine-fragrance",
+      text: "Un parfum à porter, une signature sur la peau." },
+    { key: "consumer", label: "Produits de consommation", en: "Consumer Products", img: "consumer-products",
+      text: "Bougie, gel douche, lessive : le parfum du quotidien." },
+    { key: "active", label: "Actifs cosmétiques", en: "Active Beauty", img: "active-beauty",
+      text: "Des soins qui agissent sur la peau et les cheveux." },
+    { key: "ingredients", label: "Ingrédients de parfumerie", en: "Fragrance Ingredients", img: "fragrance-ingredients",
+      text: "Des matières premières pour vos propres créations." },
+  ];
+
+  function showDomains(onChoose) {
+    const root = el;
+    root.classList.add("is-domains");
+    root.querySelector(".welcome-progress").setAttribute("aria-valuenow", "15");
+    const screen = document.createElement("div");
+    screen.className = "welcome-domains";
+    screen.innerHTML = `
+      <header class="domains-heading">
+        <p class="welcome-eyebrow">Le point de départ</p>
+        <h2 class="nota-bubble domains-title" id="domains-title" tabindex="-1">Dans quel univers imaginez-vous votre création ?</h2>
+      </header>
+      <ul class="domains-grid" role="list"></ul>`;
+    const stage = root.querySelector(".welcome-stage");
+    const title = screen.querySelector(".domains-title");
+    stage.querySelector(".nota-bubble").replaceWith(title);
+    stage.removeAttribute("aria-hidden");
+    screen.querySelector(".domains-heading").append(stage);
+    const grid = screen.querySelector(".domains-grid");
+    DOMAINS.forEach((d, i) => {
+      const li = document.createElement("li");
+      li.style.setProperty("--i", i);
+      li.innerHTML = `
+        <button type="button" class="domain-card">
+          <img src="assets/domaines/${d.img}.webp" alt="" loading="eager" decoding="async" />
+          <span class="domain-text">
+            <span class="domain-en">${d.en}</span>
+            <span class="domain-label">${d.label}</span>
+            <span class="domain-desc">${d.text}</span>
+          </span>
+          <svg class="domain-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>`;
+      li.querySelector("button").addEventListener("click", () => {
+        li.classList.add("is-chosen");
+        hide(() => onChoose(d.key, d.label));
+      });
+      grid.append(li);
+    });
+    root.querySelector(".welcome-inner").append(screen);
+    root.setAttribute("aria-labelledby", "domains-title");
+    setTimeout(() => title.focus({ preventScroll: true }), 450);
+  }
+
+  function hide(then) {
     if (!el || el.classList.contains("is-leaving")) return;
     const leaving = el;
     leaving.classList.add("is-leaving");
+    document.body.classList.remove("has-welcome");
     document.removeEventListener("keydown", onKey);
     setTimeout(() => leaving.remove(), 1000);
     el = null;
-    onStart?.();
+    then?.();
   }
 
   let onKey = null;
-  function show(onStart) {
+  // onChoose(key, label): a domain was picked · onSkip: Échap, straight to the conversation
+  function show(onChoose, onSkip) {
     el?.remove();
     el = build();
-    document.querySelector("main")?.append(el);
+    document.body.append(el); // not inside main: nothing there may clip a fixed layer
+    document.body.classList.add("has-welcome"); // the chat field waits behind (css/welcome.css)
     const start = el.querySelector(".welcome-start");
-    start.addEventListener("click", () => hide(onStart));
-    onKey = (e) => { if (e.key === "Escape") hide(onStart); };
+    start.addEventListener("click", () => showDomains(onChoose));
+    onKey = (e) => { if (e.key === "Escape") hide(onSkip); };
     document.addEventListener("keydown", onKey);
     // focus once the button has appeared
     setTimeout(() => start.focus({ preventScroll: true }), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2900);

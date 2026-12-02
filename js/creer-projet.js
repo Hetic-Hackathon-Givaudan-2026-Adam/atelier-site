@@ -253,6 +253,8 @@
   const setEmpty = (on) => convo.classList.toggle("is-empty", on);
   // the field grows with the text, up to the CSS max-height (then it scrolls)
   function autosize() {
+    // hidden field (welcome screen): nothing to measure, keep the natural one-line height
+    if (!input.getClientRects().length) { input.style.height = ""; return; }
     input.style.height = "auto";
     input.style.height = `${input.scrollHeight + (input.offsetHeight - input.clientHeight)}px`;
   }
@@ -960,6 +962,7 @@
         notes: [blend.top, blend.heart, blend.base].map((p) => cap(String(p || "").split(",")[0].trim())).join(" · "),
       } : null,
       brief: {
+        domain: state.domain || null, // creation domain chosen on the welcome screen
         product: state.product, target: state.target, ambiance: state.ambiance, notes: state.notes, constraints: state.constraints,
         intensity: state.intensity, market: state.market, volume: state.volume, launch: state.launch,
         // commercial brief (steps 3-4) and usage (step 1), from the AI engine
@@ -1643,7 +1646,10 @@
           request_sample: "Je souhaite recevoir un échantillon.", request_expert: "Je souhaite échanger avec un expert.",
         };
         transcript.forEach(({ input, reply, options, recap }, i) => {
+          const DOMAIN_LABELS = { fine: "Parfumerie fine", consumer: "Produits de consommation",
+            active: "Actifs cosmétiques", ingredients: "Ingrédients de parfumerie" };
           const label = input.text || ACTION_LABELS[input.action] ||
+            (input.action === "choose_domain" ? DOMAIN_LABELS[input.values?.[0]] : null) ||
             (Array.isArray(input.values) ? input.values.join(", ") : Object.values(input.values || {}).filter(Boolean).join(", "));
           if (label) thread.append(h("div", { class: "msg msg--user" },
             h("p", { class: "msg-bubble" }, h("span", { class: "sr-only" }, "Vous : "), label)));
@@ -1666,9 +1672,14 @@
     FIELDS.forEach((k) => renderField(k, false));
     countEl.textContent = "· 0 élément";
     setStage(0);
-    runTurn(null);
-    // a new project opens on Nota's welcome; « Commencer » hands over to the field
-    window.NotaWelcome?.show(() => input.focus({ preventScroll: true }));
+    if (!window.NotaWelcome) { runTurn(null); return; }
+    // a new project opens on Nota's welcome, then the creation domain (Parfumerie fine, Produits de
+    // consommation, Actifs cosmétiques, Ingrédients): the choice is the client's first answer
+    window.NotaWelcome.show((key, label) => {
+      lastVia = "chip";
+      postUser(label);
+      runTurn({ type: "action", action: "choose_domain", values: [key] });
+    }, () => runTurn(null));
   }
 
   // A brand-new project (no project id): « Nouveau projet » in the history

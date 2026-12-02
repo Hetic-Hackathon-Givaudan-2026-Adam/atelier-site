@@ -93,6 +93,7 @@
   const brief = h("section", { class: "doc-section rise", style: "--d: 0.1s", "aria-labelledby": "brief-title" },
     h("h2", { class: "doc-h2", id: "brief-title" }, "Votre brief"),
     h("dl", { class: "doc-list" },
+      b.domain ? row("Domaine", b.domain) : null,
       row("Produit", p.product),
       row("Cible", b.target),
       row("Ambiance", join(b.ambiance)),
